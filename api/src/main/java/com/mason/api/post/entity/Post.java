@@ -127,14 +127,23 @@ public class Post {
     /**
      * Instagram 발행이 성공하면 호출한다.
      */
-    public void markPosted(String instagramPostUrl) {
+    public void markInstagramPosted(String instagramPostUrl) {
         this.status = PostStatus.POSTED;
         this.instagramPostUrl = instagramPostUrl;
         this.postedAt = LocalDateTime.now();
     }
 
     /**
-     * Instagram 발행이 실패하면 호출한다. 실패 원인은 별도 에러 로그(추후 구현)에서 관리한다.
+     * X 발행이 성공하면 호출한다.
+     */
+    public void markXPosted(String xPostUrl) {
+        this.status = PostStatus.POSTED;
+        this.xPostUrl = xPostUrl;
+        this.postedAt = LocalDateTime.now();
+    }
+
+    /**
+     * 발행에 실패하면 호출한다. 실패 원인은 별도 에러 로그(추후 구현)에서 관리한다.
      */
     public void markFailed() {
         this.status = PostStatus.FAILED;

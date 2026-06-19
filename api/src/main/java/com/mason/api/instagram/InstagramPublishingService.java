@@ -4,10 +4,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.mason.api.instagram.dto.InstagramStatusResponse;
-import com.mason.api.instagram.dto.PublishOldestScheduledResponse;
 import com.mason.api.post.PostCaptionFormatter;
 import com.mason.api.post.PostRepository;
 import com.mason.api.post.SnsPlatform;
+import com.mason.api.post.dto.PublishOldestScheduledResponse;
 import com.mason.api.post.entity.Post;
 
 import org.slf4j.Logger;
@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 예약(SCHEDULED) 상태인 포스트 중 가장 오래된 1건을 Instagram에 발행한다.
- * 설정 화면의 수동 버튼과 추후 추가될 스케줄러가 이 메서드를 공유한다.
+ * 설정 화면의 수동 버튼과 {@code PostScheduler}(자동 스케줄)가 이 메서드들을 공유한다.
  */
 @Service
 public class InstagramPublishingService {
@@ -45,16 +45,24 @@ public class InstagramPublishingService {
         this.baseUrl = baseUrl;
     }
 
+    /**
+     * 토큰 유효성을 확인하고, 만료 임박이면 갱신한다. 발행할 포스트가 없어도 호출되어야 하는 점검이라 별도로 뽑아둔다.
+     */
+    public InstagramStatusResponse ensureTokenFresh() {
+        InstagramStatusResponse status = instagramKeyService.checkStatus();
+        if (status.valid() && status.estimatedExpiresAt().isBefore(LocalDateTime.now().plusDays(10))) {
+            log.debug("[Instagram] token expiring soon (estimatedExpiresAt={}), refreshing", status.estimatedExpiresAt());
+            instagramKeyService.refresh();
+        }
+        return status;
+    }
+
     @Transactional
     public PublishOldestScheduledResponse publishOldestScheduled() {
-        InstagramStatusResponse status = instagramKeyService.checkStatus();
+        InstagramStatusResponse status = ensureTokenFresh();
         if (!status.valid()) {
             log.warn("[Instagram] token invalid, abort publish: {}", status.message());
             return new PublishOldestScheduledResponse(false, null, false, "Instagram 토큰이 유효하지 않습니다: " + status.message());
-        }
-        if (status.estimatedExpiresAt().isBefore(LocalDateTime.now().plusDays(10))) {
-            log.debug("[Instagram] token expiring soon (estimatedExpiresAt={}), refreshing", status.estimatedExpiresAt());
-            instagramKeyService.refresh();
         }
 
         Post post = postRepository.findFirstByStatusOrderByCreatedAtAsc(Post.PostStatus.SCHEDULED)
@@ -64,6 +72,14 @@ public class InstagramPublishingService {
             return new PublishOldestScheduledResponse(false, null, false, "발행할 예약 포스트가 없습니다.");
         }
 
+        return publish(post);
+    }
+
+    /**
+     * 주어진 포스트를 Instagram에 발행한다. 토큰은 이미 유효하다고 가정한다(호출 전 {@link #ensureTokenFresh()} 확인 필요).
+     */
+    @Transactional
+    public PublishOldestScheduledResponse publish(Post post) {
         String caption = postCaptionFormatter.format(
             SnsPlatform.INSTAGRAM,
             post.getTitle(),
@@ -81,7 +97,7 @@ public class InstagramPublishingService {
         InstagramClient.PublishResult result = instagramClient.publish(accessToken, imageUrls, caption);
         if (result.success()) {
             log.info("[Instagram] post id={} published, permalink={}", post.getId(), result.permalink());
-            post.markPosted(result.permalink());
+            post.markInstagramPosted(result.permalink());
             return new PublishOldestScheduledResponse(true, post.getId(), true, "발행 완료");
         }
 

@@ -1,7 +1,7 @@
 package com.mason.api.instagram;
 
 import com.mason.api.instagram.dto.InstagramStatusResponse;
-import com.mason.api.instagram.dto.PublishOldestScheduledResponse;
+import com.mason.api.post.dto.PublishOldestScheduledResponse;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;

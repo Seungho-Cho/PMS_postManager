@@ -290,36 +290,39 @@ instagramRecheckBtn.addEventListener('click', loadInstagramStatus);
 instagramRefreshBtn.addEventListener('click', handleInstagramRefresh);
 loadInstagramStatus();
 
-const publishScheduleBtn = document.getElementById('publishScheduleBtn');
-const publishScheduleMeta = document.getElementById('publishScheduleMeta');
+function setupPublishScheduleButton(buttonId, metaId, apiPath) {
+    const button = document.getElementById(buttonId);
+    const meta = document.getElementById(metaId);
 
-async function handlePublishSchedule() {
-    clearError();
-    publishScheduleBtn.disabled = true;
-    publishScheduleBtn.textContent = '발행 중...';
-    try {
-        const res = await fetch('/api/instagram/publish-oldest-scheduled', {
-            method: 'POST',
-            headers: csrfHeader(),
-        });
-        if (!res.ok) {
-            showError('발행 요청에 실패했습니다.');
-            return;
+    button.addEventListener('click', async () => {
+        clearError();
+        button.disabled = true;
+        button.textContent = '발행 중...';
+        try {
+            const res = await fetch(apiPath, {
+                method: 'POST',
+                headers: csrfHeader(),
+            });
+            if (!res.ok) {
+                showError('발행 요청에 실패했습니다.');
+                return;
+            }
+            const { attempted, postId, success, message } = await res.json();
+            meta.textContent = attempted ? `[post #${postId}] ${message}` : message;
+            if (success) {
+                showSuccess(message ?? '발행 완료');
+            } else {
+                showError(message ?? '발행에 실패했습니다.');
+            }
+        } finally {
+            button.disabled = false;
+            button.textContent = '지금 발행';
         }
-        const { attempted, postId, success, message } = await res.json();
-        publishScheduleMeta.textContent = attempted ? `[post #${postId}] ${message}` : message;
-        if (success) {
-            showSuccess(message ?? '발행 완료');
-        } else {
-            showError(message ?? '발행에 실패했습니다.');
-        }
-    } finally {
-        publishScheduleBtn.disabled = false;
-        publishScheduleBtn.textContent = '지금 발행';
-    }
+    });
 }
 
-publishScheduleBtn.addEventListener('click', handlePublishSchedule);
+setupPublishScheduleButton('publishScheduleInstagramBtn', 'publishScheduleInstagramMeta', '/api/instagram/publish-oldest-scheduled');
+setupPublishScheduleButton('publishScheduleXBtn', 'publishScheduleXMeta', '/api/x/publish-oldest-scheduled');
 
 const MENU_API_BASE = '/api/custom-menu-items';
 

@@ -141,10 +141,16 @@ h1, h2, h3 {
     padding: 14px 24px;
 }
 
-.navbar-left {
+.navbar-collapse {
     display: flex;
     align-items: center;
-    gap: 32px;
+    gap: 24px;
+    flex: 1;
+    justify-content: space-between;
+}
+
+.nav-toggle-btn {
+    display: none;
 }
 
 .logo {
@@ -1482,20 +1488,49 @@ a.platform-link:hover {
 
 @media (max-width: 720px) {
     .navbar-inner {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-        padding: 14px 20px;
+        position: relative;
+        padding: 10px 16px;
     }
 
-    .navbar-left {
+    .logo {
+        font-size: 16px;
+    }
+
+    .nav-toggle-btn {
+        display: inline-flex;
+        width: 32px;
+        height: 32px;
+        font-size: 14px;
+    }
+
+    .navbar-collapse {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+        background: var(--color-surface);
+        border-bottom: 1px solid var(--color-border);
+        box-shadow: var(--shadow-md);
+        padding: 14px 16px 18px;
+    }
+
+    .navbar-collapse.is-open {
+        display: flex;
+    }
+
+    .nav-menu {
         flex-direction: column;
         align-items: flex-start;
-        gap: 8px;
+        gap: 4px;
     }
 
     .auth-area {
         width: 100%;
+        flex-wrap: wrap;
         justify-content: space-between;
     }
 }

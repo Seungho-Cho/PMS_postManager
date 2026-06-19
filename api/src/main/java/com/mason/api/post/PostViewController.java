@@ -10,12 +10,12 @@ public class PostViewController {
 
     @GetMapping("/posts")
     public String posts() {
-        return "admin/posts";
+        return "post/posts";
     }
 
     @GetMapping("/posts/{id}")
     public String postDetail(@PathVariable Long id, Model model) {
         model.addAttribute("postId", id);
-        return "admin/post-detail";
+        return "post/post-detail";
     }
 }

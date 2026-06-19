@@ -48,10 +48,10 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 
 ### 서비스 구성 (2개 + 공통 모듈)
 - **api**: REST API, 인증, 도메인 로직 전부 (Post/Photo/Tag), 예약 발행 스케줄링(`@Scheduled`), DB 쓰기 단일 책임자
-  - 도메인 모듈: 사용자/인증, 포스팅(Post/Photo), 태그 추천(Groq), Instagram 연동, 커스텀 메뉴("바로가기"), 설정 관리(app_configs), 스케줄링(예정)
+  - 도메인 모듈: 사용자/인증, 포스팅(Post/Photo), 태그 추천(Groq), Instagram/X 연동, 이미지 리사이징(`com.mason.api.image`), 커스텀 메뉴("바로가기"), 설정 관리(app_configs), 예약 발행 스케줄링(`PostScheduler`)
 - **discord-bot**: JDA 기반, 상시 WebSocket 연결 유지, 특정 채널 사진 업로드 감지 → 첨부파일 URL을 Kafka로 전달 (R2 업로드는 직접 하지 않음, 자격증명을 들고 있지 않음)
 - **common**: 두 서비스가 공유하는 라이브러리 모듈 (도메인 로직 없음). 현재는 Kafka 이벤트 DTO만 가짐
-  - R2(`com.mason.api.r2`), Groq(`com.mason.api.groq`), Instagram Graph API(`com.mason.api.instagram`) 클라이언트는 모두 `api`에서만 쓰는 단순 HTTP 호출이라 `common`으로 분리하지 않고 `api` 내부에 위치 — 두 번째 사용처가 생기면 그때 `common`으로 끌어올린다. X API(`com.mason.api.x`)도 같은 이유로 같은 위치에 만들 예정이나 아직 미구현
+  - R2(`com.mason.api.r2`), Groq(`com.mason.api.groq`), Instagram Graph API(`com.mason.api.instagram`), X API(`com.mason.api.x`) 클라이언트는 모두 `api`에서만 쓰는 단순 HTTP 호출이라 `common`으로 분리하지 않고 `api` 내부에 위치 — 두 번째 사용처가 생기면 그때 `common`으로 끌어올린다
 - 통신: Kafka로 비동기 처리 (아래 "포스팅 생성 플로우" 참고), 나머지(예약 발행 등)는 api 내부에서 처리
 - DB: PostgreSQL, `api`만 접근 (다른 서비스는 직접 DB를 건드리지 않음)
 
@@ -95,7 +95,11 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - Kafka
   - discord-bot → api: `PhotoUploadRequested` (Discord 사진 첨부 감지 이벤트, R2 업로드는 api가 수신 후 처리)
   - api → discord-bot: `DiscordBotConnectCommand` (시작/종료/재시작 지시)
-- 스케줄링: api 내부에서 Spring `@Scheduled`로 예약 발행 대상 조회 → api 내부 외부 클라이언트 호출 → 필요시 Quartz로 확장
+- 스케줄링: `com.mason.api.post.PostScheduler` — `@Scheduled(fixedRate = 60_000)`로 매분 폴링
+  - 발행 시각이 `app_configs`(`web.schedule.post.time`, `HH:mm`)에 저장된 동적 설정값이라, 고정 cron 대신 "현재 시각이 설정 시각을 지났는가 + 오늘 아직 안 돌았는가"를 매분 체크하는 방식을 씀 (설정 변경 시 재배포/재시작 없이 즉시 반영됨)
+  - 시각이 되면 하루 1번만: Instagram 토큰 점검(예약 포스트가 없어도 항상 수행) → SCHEDULED 중 가장 오래된 포스트 1건을 Instagram·X **같은 포스트**에 동시 발행 → 둘 다 성공해야 `POSTED`, 하나라도 실패하면 `FAILED`로 재확정(성공한 쪽의 `instagramPostUrl`/`xPostUrl`은 남겨둬서 부분 성공 여부를 추적 가능)
+  - "오늘 이미 실행했는지"는 인스턴스 메모리(`lastRunDate`)로만 관리 — 단일 인스턴스 가정이라 재시작 시 같은 날 중복 실행될 수 있는 한계 있음(낮은 트래픽 개인 프로젝트라 허용)
+  - Instagram·X 각각 독립적인 `publishOldestScheduled()`(자체적으로 가장 오래된 포스트를 찾음, 설정 화면 수동 버튼용)와, 스케줄러가 미리 찾은 포스트를 받는 `publish(Post)`를 함께 제공
 
 ### 4-4. 외부 연동
 - Discord: JDA 라이브러리 (discord-bot에서만 사용)
@@ -104,12 +108,20 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - 썸네일 생성: Thumbnailator (경량 라이브러리, api에서만 사용)
 - Instagram: `com.mason.api.instagram` — "Instagram API with Instagram Login" 토큰(`IGAA` 접두사) 기준
   - `InstagramClient`: `graph.instagram.com`에 `/me` 호출로 토큰 유효성 확인(`graph.facebook.com`의 `debug_token`은 이 토큰 타입엔 안 먹힘), `/refresh_access_token`으로 만료 전 토큰 수동 갱신(앱시크릿 불필요)
+  - **게시(Content Publish) 구현됨**: `/me/media`로 미디어 컨테이너 생성(사진 1장은 단일 이미지, 2장 이상은 카루셀 — 자식 컨테이너부터 생성) → 컨테이너 생성이 비동기라 `status_code=FINISHED`가 될 때까지 폴링(`waitUntilContainerReady`, 2초 간격 최대 10회) → `/me/media_publish` 발행 → 결과 media id로 `permalink` 조회까지 `InstagramClient.publish()` 하나로 처리
   - `InstagramKeyService`: `app_configs`의 `instagram.api.access.token` 조회/검증/갱신. 실제 만료 시각을 조회하는 API가 없어서 `app_configs.updated_at` + 60일을 추정치로 노출
   - 설정 화면에 상태 점(초록/노랑/빨강) + "다시 확인"/"수동 갱신" 버튼으로 노출
-  - **(미구현)** 실제 게시(Content Publish) 기능, 자동 갱신 스케줄러
+  - 토큰 자동 갱신은 **전용 스케줄러 대신**, `InstagramPublishingService.ensureTokenFresh()`를 발행 스케줄러(`PostScheduler`)·수동 발행 버튼 호출 시점마다 같이 체크해서 만료 10일 이내면 그때 갱신하는 방식으로 구현
+- X: `com.mason.api.x` — OAuth 1.0a 사용자 컨텍스트(트윗 작성은 OAuth2 App-only로 불가능해서 1.0a 선택)
+  - `XCredentials`/`XKeyService`: `app_configs`의 `x.api.key`/`x.api.key.secret`/`x.access.token`/`x.access.token.secret` 4종 로드. IG와 달리 만료/갱신 개념이 없어 상태 점검 로직 없음
+  - `XOAuth1Signer`: Spring에 OAuth 1.0a 기본 지원이 없어 HMAC-SHA1 서명을 직접 구현 (`Authorization` 헤더 생성). 우리가 쓰는 두 호출(미디어 업로드의 multipart 바디, 트윗 생성의 JSON 바디)은 OAuth 1.0a 스펙상 서명 대상에서 제외되는 본문이라 서명에는 `oauth_*` 파라미터만 들어감
+  - `XClient`: 미디어 업로드(`upload.twitter.com/1.1/media/upload.json`, multipart, 영상 미지원·사진만) → 트윗 생성(`api.twitter.com/2/tweets`, JSON) → `https://x.com/i/web/status/{id}` 형태로 permalink 구성까지 `publish()` 하나로 처리 (사용자명 조회 없이 permalink를 만들 수 있는 X의 `/i/web/status/` 경로를 이용)
+- 이미지 리사이징: `com.mason.api.image` — 원본을 그대로 발행하면 플랫폼이 재압축하며 화질 손실이 커서, 발행 전에 플랫폼별 권장 사이즈로 한 번 정리
+  - `ImageResizer`: Thumbnailator 기반, 플랫폼별 최대 변 길이(Instagram 1080px, X 1200px) 박스에 맞춰 축소(업스케일 없음) + JPEG 품질 0.92로 재인코딩
+  - `PhotoRenderService`/`PhotoRenderController`(`GET /image/photos/{photoId}?platform=`): R2 원본을 그 자리에서 리사이징해 응답하는 **무인증 공개 엔드포인트**. Instagram은 이 URL을 `image_url`로 전달받아 자기 서버가 직접 가져가고, X는 같은 리사이징 로직(`PhotoRenderService.render()`)을 애플리케이션 내부에서 직접 호출해 바이트를 얻어 업로드 — 결과를 R2에 다시 저장하지 않고 매 요청마다 즉석에서 계산
+  - `SecurityConfig`에 `/image/**`를 정적 자원(`/images/**`)과 분리해 별도로 `permitAll` 등록 (외부 SNS 서버가 직접 호출하므로 인증 불가)
 - Groq: `com.mason.api.groq` — `GroqClient`(Chat Completions 단순 HTTP 호출) + `TagSuggestionService`(포스트 제목/캡션 기반 해시태그 추천)
   - API 키/모델명/베이스 프롬프트 전부 `app_configs`(`groq.api.key`, `groq.llm.model`, `groq.base.prompt`)에서 읽어와 코드 재배포 없이 프롬프트 튜닝 가능
-- X API 클라이언트는 `api` 내부(`com.mason.api.x`)에 위치할 예정 — **아직 미구현**
 - 위 클라이언트들은 api에서만 쓰는 단순 HTTP 호출이라 `common`으로 분리하지 않음
 - HTTP 클라이언트: WebClient / RestClient (현재는 Spring 6 `RestClient`만 사용 중)
 - 장애 대응: Resilience4j (재시도, 서킷브레이커, 레이트리밋) — **아직 미적용**, 대상은 Instagram Graph API, X API, Groq API
@@ -151,7 +163,11 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 ### 4-10. 프론트엔드 / 어드민 UI
 - Thymeleaf SSR + 순수 JS(번들러/프레임워크 없음), 페이지별 정적 JS 파일 분리
 - 라이트/다크 모드: `prefers-color-scheme` 기본값 + `localStorage` 수동 오버라이드, `<head>` 인라인 스크립트로 FOUC 방지, CSS 커스텀 프로퍼티(`--color-*`)로 전체 테마 전환
-- 설정 관리(`/admin/configs`) 화면: 키-값 설정을 prefix(`discord.`, `groq.`, `instagram.` 등) 기준 아코디언으로 그룹화
+- 화면 디렉터리 구조: 실제로는 별도 관리자 권한 체크가 없어서(로그인만 하면 접근 가능) `posts`/`post-detail` 화면은 `templates/post/`, `static/js/posts.js`·`post-detail.js`로 두고(파일명에서 `admin-` 접두사 제거), 실제 운영 설정 화면(`/admin/configs`)만 `templates/admin/`에 남김
+- 모바일 헤더: 720px 이하에서는 로고+햄버거 한 줄(`navbar-inner`)만 보이고, 메뉴/로그인/유저정보(`navbar-collapse`)는 클릭 시 펼쳐지는 드롭다운 패널로 전환 (`nav-dropdown.js`가 토글 처리). 데스크탑은 기존처럼 한 줄에 모두 노출
+- 설정 관리(`/admin/configs`) 화면: 키-값 설정을 prefix(`discord.`, `groq.`, `instagram.`, `x.` 등) 기준 아코디언으로 그룹화
+  - **예약 발행** 섹션: Instagram/X 수동 발행 버튼을 따로 둠(자동으로 둘 다 같이 발행하는 조합 로직은 `PostScheduler`에만 있고, 수동 버튼은 플랫폼별로 독립적으로 "가장 오래된 SCHEDULED 1건"을 그 플랫폼에만 발행)
+- 포스트 목록(`/posts`)에 발행 결과 플랫폼 링크 노출: 상태 배지 옆에 Instagram/X 아이콘(simpleicons CDN) — 발행된 링크가 있으면 클릭 시 새 탭으로 이동(원형 배경 호버 효과), 없으면 반투명 비활성 표시. X 로고는 단색이라 다크모드에서 `filter: invert(1)`(`.icon-x-logo` 클래스, 포스트 수정 화면의 미리보기 탭 아이콘에도 동일 적용)
 - **커스텀 메뉴("바로가기")**: `com.mason.api.menu` — 상단 네비게이션 드롭다운에 노출되는 관리자 정의 메뉴 항목
   - `CustomMenuItem` 엔티티: `label`/`type`(`URL`/`HTML`/`DIVIDER`)/`value`/`sortOrder`/`enabled`
   - `type=URL`은 클릭 시 "외부 연결 안내" 페이지(`/menu/{id}`)를 거쳐 새 탭으로 이동, `type=HTML`은 업로드한 HTML을 그 페이지에 그대로 렌더링(`th:utext`), `type=DIVIDER`는 드롭다운 구분선
@@ -174,10 +190,13 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 
 ## 6. 다음 단계 (TODO)
 - [ ] 프로젝트명 최종 확정 + 도메인/GitHub organization 이름 가용성 확인
-- [ ] Instagram 실제 게시(Content Publish) 기능 구현 — 현재는 토큰 검증/수동 갱신까지만 있음
-- [ ] Instagram 토큰 자동 갱신 스케줄러 (`@Scheduled` + `app_configs.updated_at` 기준, 60일 만료 전 선제 갱신)
-- [ ] X API 클라이언트 구현 (`com.mason.api.x`) — 정책 제약사항(앱 심사, 레이트리밋, 쓰기 권한) 사전조사 포함
-- [ ] 예약 발행 스케줄링(`@Scheduled`) 구현 — Post 상태 `SCHEDULED` → 발행 시각에 Instagram/X 동시 포스팅
+- [x] Instagram 실제 게시(Content Publish) 기능 구현 — `InstagramClient.publish()` (컨테이너 생성 → 상태 폴링 → 발행 → permalink 조회)
+- [x] Instagram 토큰 자동 갱신 — 전용 스케줄러 대신 `ensureTokenFresh()`를 발행 스케줄러/수동 버튼 호출 시점마다 체크하는 방식으로 구현 (만료 10일 이내면 갱신)
+- [x] X API 클라이언트 구현 (`com.mason.api.x`) — OAuth 1.0a 직접 서명(`XOAuth1Signer`), 사진 발행까지 구현. 영상 업로드(청크 업로드)는 미구현, 레이트리밋 대응은 아직 없음
+- [x] 예약 발행 스케줄링 구현 — `PostScheduler`(`@Scheduled(fixedRate=60_000)` 폴링), `web.schedule.post.time` 설정 시각에 하루 1번 Instagram+X 동시 발행, 둘 다 성공해야 `POSTED`
+- [ ] 발행 실패 원인 로그 — 현재는 `Post.status=FAILED`만 남기고 실패 사유는 별도 저장 안 함. "추후 공통 로그 처리 구현하면서 전용 엔티티로 추가" 예정 (어드민 포스트 목록의 "포스팅 실패 로그" 모달은 현재 안내 문구만 표시)
+- [ ] `PostScheduler`의 "오늘 이미 실행했는지" 가드가 인스턴스 메모리(`lastRunDate`)뿐이라, 재배포/재시작 시 같은 날 중복 실행될 수 있음 — 운영 규모가 커지면 DB나 Redis 기반으로 바꿀 것
+- [ ] Resilience4j 적용 — 대상이 Groq/Instagram Graph API/X API 3개로 확정됨, 아직 미적용
 - [x] Gradle 멀티모듈 구조 (api / discord-bot / common) — 완료
 - [x] 모노레포 결정 — 완료
 - [x] Kafka 토픽 설계 — `PhotoUploadRequested`, `DiscordBotConnectCommand` 구현 완료, `PostCreated`(역방향)는 DTO만 정의되고 발행 로직은 미구현

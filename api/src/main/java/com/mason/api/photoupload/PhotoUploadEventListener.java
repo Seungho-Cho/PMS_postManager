@@ -74,7 +74,7 @@ public class PhotoUploadEventListener {
         postRepository.save(post);
         log.info("Post 생성 완료: discordMessageId={}, photoCount={}", event.discordMessageId(), post.getPhotos().size());
 
-        String postEditUrl = baseUrl + "/admin/posts/" + post.getId();
+        String postEditUrl = baseUrl + "/posts/" + post.getId();
         kafkaTemplate.send(KafkaTopics.POST_CREATED, new PostCreated(event.discordMessageId(), event.discordChannelId(), postEditUrl));
     }
 
