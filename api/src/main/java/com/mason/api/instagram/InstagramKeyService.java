@@ -28,6 +28,10 @@ public class InstagramKeyService {
         this.instagramClient = instagramClient;
     }
 
+    public String getAccessToken() {
+        return appConfigService.findByKey(ACCESS_TOKEN_CONFIG).getValue();
+    }
+
     public InstagramStatusResponse checkStatus() {
         AppConfig config = appConfigService.findByKey(ACCESS_TOKEN_CONFIG);
         InstagramClient.TokenCheckResult result = instagramClient.checkToken(config.getValue());

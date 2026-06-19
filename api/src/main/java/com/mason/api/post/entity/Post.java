@@ -68,6 +68,12 @@ public class Post {
     @Column(name = "posted_at")
     private LocalDateTime postedAt;
 
+    @Column(name = "instagram_post_url")
+    private String instagramPostUrl;
+
+    @Column(name = "x_post_url")
+    private String xPostUrl;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -116,6 +122,22 @@ public class Post {
     public void changeStatus(PostStatus status) {
         this.status = status;
         this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Instagram 발행이 성공하면 호출한다.
+     */
+    public void markPosted(String instagramPostUrl) {
+        this.status = PostStatus.POSTED;
+        this.instagramPostUrl = instagramPostUrl;
+        this.postedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Instagram 발행이 실패하면 호출한다. 실패 원인은 별도 에러 로그(추후 구현)에서 관리한다.
+     */
+    public void markFailed() {
+        this.status = PostStatus.FAILED;
     }
 
     public enum PostStatus {

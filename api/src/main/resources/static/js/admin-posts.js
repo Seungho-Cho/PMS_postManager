@@ -37,6 +37,24 @@ function renderStatusBadge(post) {
     return `<span class="post-status post-status-${post.status.toLowerCase()}">${label}</span>`;
 }
 
+function renderPlatformLink(platformClass, label, iconSlug, url) {
+    const iconClass = iconSlug === 'x' ? 'platform-link-icon icon-x-logo' : 'platform-link-icon';
+    const icon = `<img src="https://cdn.simpleicons.org/${iconSlug}" class="${iconClass}" alt="">`;
+    if (!url) {
+        return `<span class="platform-link platform-link-${platformClass} is-disabled" title="아직 발행되지 않았습니다">${icon}</span>`;
+    }
+    return `<a class="platform-link platform-link-${platformClass}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="${label}에서 보기">${icon}</a>`;
+}
+
+function renderPlatformLinks(post) {
+    return `
+        <span class="platform-links">
+            ${renderPlatformLink('instagram', 'Instagram', 'instagram', post.instagramPostUrl)}
+            ${renderPlatformLink('x', 'X', 'x', post.xPostUrl)}
+        </span>
+    `;
+}
+
 function renderGrid(posts) {
     postGrid.innerHTML = '';
     posts.forEach((post) => {
@@ -50,22 +68,21 @@ function renderGrid(posts) {
             : `<span class="post-card-thumb-empty">No Photo</span>`;
 
         row.innerHTML = `
-            <a href="/posts/${post.id}" class="post-row-link">
+            <div class="post-row-link" data-href="/posts/${post.id}">
                 <div class="post-row-thumb">${thumbHtml}</div>
-                <div class="post-row-content">
-                    <div class="post-row-top">
-                        <h3 class="post-row-title">${escapeHtml(post.title) || '(제목 없음)'}</h3>
-                        ${renderStatusBadge(post)}
-                    </div>
-                    <div class="post-row-bottom">
-                        <span class="post-row-author">
-                            ${post.authorDiscordIcon ? `<img class="post-row-avatar" src="${escapeHtml(post.authorDiscordIcon)}" alt="">` : '<span class="post-row-avatar"></span>'}
-                            ${escapeHtml(post.authorDiscordNickname)}
-                        </span>
-                        <span class="post-row-time">최종수정일시 ${escapeHtml(formatDateTime(post.updatedAt))}</span>
-                    </div>
+                <div class="post-row-info">
+                    <h3 class="post-row-title">${escapeHtml(post.title) || '(제목 없음)'}</h3>
+                    <span class="post-row-author">
+                        ${post.authorDiscordIcon ? `<img class="post-row-avatar" src="${escapeHtml(post.authorDiscordIcon)}" alt="">` : '<span class="post-row-avatar"></span>'}
+                        ${escapeHtml(post.authorDiscordNickname)}
+                    </span>
                 </div>
-            </a>
+                ${renderPlatformLinks(post)}
+                <div class="post-row-meta">
+                    ${renderStatusBadge(post)}
+                    <span class="post-row-time">${escapeHtml(formatDateTime(post.updatedAt))}</span>
+                </div>
+            </div>
         `;
         postGrid.appendChild(row);
     });
@@ -91,8 +108,17 @@ function closeFailureLogModal() {
 function handleGridClick(event) {
     const statusBtn = event.target.closest('.post-status-btn');
     if (statusBtn) {
-        event.preventDefault();
         openFailureLogModal();
+        return;
+    }
+
+    if (event.target.closest('.platform-link')) {
+        return;
+    }
+
+    const row = event.target.closest('.post-row-link');
+    if (row) {
+        window.location.href = row.dataset.href;
     }
 }
 

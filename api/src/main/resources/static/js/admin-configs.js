@@ -290,6 +290,37 @@ instagramRecheckBtn.addEventListener('click', loadInstagramStatus);
 instagramRefreshBtn.addEventListener('click', handleInstagramRefresh);
 loadInstagramStatus();
 
+const publishScheduleBtn = document.getElementById('publishScheduleBtn');
+const publishScheduleMeta = document.getElementById('publishScheduleMeta');
+
+async function handlePublishSchedule() {
+    clearError();
+    publishScheduleBtn.disabled = true;
+    publishScheduleBtn.textContent = '발행 중...';
+    try {
+        const res = await fetch('/api/instagram/publish-oldest-scheduled', {
+            method: 'POST',
+            headers: csrfHeader(),
+        });
+        if (!res.ok) {
+            showError('발행 요청에 실패했습니다.');
+            return;
+        }
+        const { attempted, postId, success, message } = await res.json();
+        publishScheduleMeta.textContent = attempted ? `[post #${postId}] ${message}` : message;
+        if (success) {
+            showSuccess(message ?? '발행 완료');
+        } else {
+            showError(message ?? '발행에 실패했습니다.');
+        }
+    } finally {
+        publishScheduleBtn.disabled = false;
+        publishScheduleBtn.textContent = '지금 발행';
+    }
+}
+
+publishScheduleBtn.addEventListener('click', handlePublishSchedule);
+
 const MENU_API_BASE = '/api/custom-menu-items';
 
 const menuItemList = document.getElementById('menuItemList');

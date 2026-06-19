@@ -48,10 +48,10 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 
 ### 서비스 구성 (2개 + 공통 모듈)
 - **api**: REST API, 인증, 도메인 로직 전부 (Post/Photo/Tag), 예약 발행 스케줄링(`@Scheduled`), DB 쓰기 단일 책임자
-  - 도메인 모듈: 사용자/인증, 포스팅(Post/Photo), 태그/번역, 스케줄링
+  - 도메인 모듈: 사용자/인증, 포스팅(Post/Photo), 태그 추천(Groq), Instagram 연동, 커스텀 메뉴("바로가기"), 설정 관리(app_configs), 스케줄링(예정)
 - **discord-bot**: JDA 기반, 상시 WebSocket 연결 유지, 특정 채널 사진 업로드 감지 → 첨부파일 URL을 Kafka로 전달 (R2 업로드는 직접 하지 않음, 자격증명을 들고 있지 않음)
 - **common**: 두 서비스가 공유하는 라이브러리 모듈 (도메인 로직 없음). 현재는 Kafka 이벤트 DTO만 가짐
-  - R2(`com.mason.api.r2`), Groq(`com.mason.api.groq`), Instagram Graph API(`com.mason.api.instagram`), X API(`com.mason.api.x`) 클라이언트는 모두 `api`에서만 쓰는 단순 HTTP 호출이라 `common`으로 분리하지 않고 `api` 내부에 위치 — 두 번째 사용처가 생기면 그때 `common`으로 끌어올린다
+  - R2(`com.mason.api.r2`), Groq(`com.mason.api.groq`), Instagram Graph API(`com.mason.api.instagram`) 클라이언트는 모두 `api`에서만 쓰는 단순 HTTP 호출이라 `common`으로 분리하지 않고 `api` 내부에 위치 — 두 번째 사용처가 생기면 그때 `common`으로 끌어올린다. X API(`com.mason.api.x`)도 같은 이유로 같은 위치에 만들 예정이나 아직 미구현
 - 통신: Kafka로 비동기 처리 (아래 "포스팅 생성 플로우" 참고), 나머지(예약 발행 등)는 api 내부에서 처리
 - DB: PostgreSQL, `api`만 접근 (다른 서비스는 직접 DB를 건드리지 않음)
 
@@ -102,13 +102,17 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - Discord OAuth2: Spring Security OAuth2 Client (api)
 - Cloudflare R2: AWS SDK for Java (S3 호환) — `api`에서만 호출 (`com.mason.api.r2`), discord-bot은 R2를 직접 다루지 않음
 - 썸네일 생성: Thumbnailator (경량 라이브러리, api에서만 사용)
-- Instagram Graph API 클라이언트는 `api` 내부(`com.mason.api.instagram`)에 위치
-- X API 클라이언트는 `api` 내부(`com.mason.api.x`)에 위치
-- Groq API 클라이언트는 `api` 내부(`com.mason.api.groq`)에 위치
-- 위 세 클라이언트 모두 api에서만 쓰는 단순 HTTP 호출이라 `common`으로 분리하지 않음
-- HTTP 클라이언트: WebClient / RestClient
-- 장애 대응: Resilience4j (재시도, 서킷브레이커, 레이트리밋)
-  - 대상: Instagram Graph API, X API, Groq API (모두 정책 제약 있는 외부 의존성)
+- Instagram: `com.mason.api.instagram` — "Instagram API with Instagram Login" 토큰(`IGAA` 접두사) 기준
+  - `InstagramClient`: `graph.instagram.com`에 `/me` 호출로 토큰 유효성 확인(`graph.facebook.com`의 `debug_token`은 이 토큰 타입엔 안 먹힘), `/refresh_access_token`으로 만료 전 토큰 수동 갱신(앱시크릿 불필요)
+  - `InstagramKeyService`: `app_configs`의 `instagram.api.access.token` 조회/검증/갱신. 실제 만료 시각을 조회하는 API가 없어서 `app_configs.updated_at` + 60일을 추정치로 노출
+  - 설정 화면에 상태 점(초록/노랑/빨강) + "다시 확인"/"수동 갱신" 버튼으로 노출
+  - **(미구현)** 실제 게시(Content Publish) 기능, 자동 갱신 스케줄러
+- Groq: `com.mason.api.groq` — `GroqClient`(Chat Completions 단순 HTTP 호출) + `TagSuggestionService`(포스트 제목/캡션 기반 해시태그 추천)
+  - API 키/모델명/베이스 프롬프트 전부 `app_configs`(`groq.api.key`, `groq.llm.model`, `groq.base.prompt`)에서 읽어와 코드 재배포 없이 프롬프트 튜닝 가능
+- X API 클라이언트는 `api` 내부(`com.mason.api.x`)에 위치할 예정 — **아직 미구현**
+- 위 클라이언트들은 api에서만 쓰는 단순 HTTP 호출이라 `common`으로 분리하지 않음
+- HTTP 클라이언트: WebClient / RestClient (현재는 Spring 6 `RestClient`만 사용 중)
+- 장애 대응: Resilience4j (재시도, 서킷브레이커, 레이트리밋) — **아직 미적용**, 대상은 Instagram Graph API, X API, Groq API
 
 ### 4-5. 인증/보안
 - Spring Security 6.x
@@ -144,6 +148,18 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - ArgoCD (GitOps 배포, 서비스 2개 → 멀티 앱 관리)
 - Helm 차트 (배포 설정 관리)
 
+### 4-10. 프론트엔드 / 어드민 UI
+- Thymeleaf SSR + 순수 JS(번들러/프레임워크 없음), 페이지별 정적 JS 파일 분리
+- 라이트/다크 모드: `prefers-color-scheme` 기본값 + `localStorage` 수동 오버라이드, `<head>` 인라인 스크립트로 FOUC 방지, CSS 커스텀 프로퍼티(`--color-*`)로 전체 테마 전환
+- 설정 관리(`/admin/configs`) 화면: 키-값 설정을 prefix(`discord.`, `groq.`, `instagram.` 등) 기준 아코디언으로 그룹화
+- **커스텀 메뉴("바로가기")**: `com.mason.api.menu` — 상단 네비게이션 드롭다운에 노출되는 관리자 정의 메뉴 항목
+  - `CustomMenuItem` 엔티티: `label`/`type`(`URL`/`HTML`/`DIVIDER`)/`value`/`sortOrder`/`enabled`
+  - `type=URL`은 클릭 시 "외부 연결 안내" 페이지(`/menu/{id}`)를 거쳐 새 탭으로 이동, `type=HTML`은 업로드한 HTML을 그 페이지에 그대로 렌더링(`th:utext`), `type=DIVIDER`는 드롭다운 구분선
+  - 관리 화면에서 라벨/유형/값(HTML은 `.html` 파일 업로드 지원)/사용여부를 한 번에 편집 후 "전체 저장"(`PUT /api/custom-menu-items`, 배열 순서가 곧 `sortOrder`)으로 일괄 반영, 순서는 ▲▼ 버튼으로 변경(드래그앤드롭은 브라우저 호환성 문제로 폐기)
+  - `enabled=false` 항목은 드롭다운엔 안 보이지만 관리 화면에는 계속 노출(삭제 없이 숨김)
+  - 외부에서 업로드하는 HTML(예: 워터마크 도구, 명판 생성기 등 독립 웹앱)은 전역 선택자(`*`, `body`, `input` 등) 사용 시 사이트 전체 CSS를 오염시키므로, 삽입 전 항상 래퍼 클래스로 스코프 처리 필요
+- 텍스트형 `app_configs`/`custom_menu_items` 값 컬럼은 Postgres에서 `@Lob` + Hibernate 조합 시 Large Object(`oid`)로 잘못 매핑될 수 있어, 순수 텍스트가 필요하면 `@Lob` 없이 `columnDefinition = "text"`만 사용
+
 ---
 
 ## 5. 우선순위 요약
@@ -158,8 +174,11 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 
 ## 6. 다음 단계 (TODO)
 - [ ] 프로젝트명 최종 확정 + 도메인/GitHub organization 이름 가용성 확인
-- [ ] ERD 설계
-- [ ] Kafka 토픽 설계 (이벤트 스키마 포함)
-- [ ] Gradle 멀티모듈 구조 설계 (api 서비스 내부 도메인 모듈 분리)
-- [ ] 모노레포 vs 멀티레포 결정
-- [ ] Instagram Graph API / X API 정책 제약사항 사전 조사 (앱 심사, 레이트리밋, 쓰기 권한)
+- [ ] Instagram 실제 게시(Content Publish) 기능 구현 — 현재는 토큰 검증/수동 갱신까지만 있음
+- [ ] Instagram 토큰 자동 갱신 스케줄러 (`@Scheduled` + `app_configs.updated_at` 기준, 60일 만료 전 선제 갱신)
+- [ ] X API 클라이언트 구현 (`com.mason.api.x`) — 정책 제약사항(앱 심사, 레이트리밋, 쓰기 권한) 사전조사 포함
+- [ ] 예약 발행 스케줄링(`@Scheduled`) 구현 — Post 상태 `SCHEDULED` → 발행 시각에 Instagram/X 동시 포스팅
+- [x] Gradle 멀티모듈 구조 (api / discord-bot / common) — 완료
+- [x] 모노레포 결정 — 완료
+- [x] Kafka 토픽 설계 — `PhotoUploadRequested`, `DiscordBotConnectCommand` 구현 완료, `PostCreated`(역방향)는 DTO만 정의되고 발행 로직은 미구현
+- [ ] ERD 공식 다이어그램 — 엔티티 자체는 이미 구현됨(Post/Photo/AppConfig/CustomMenuItem), 별도 다이어그램 문서화는 아직 안 함

@@ -1,12 +1,2 @@
 {
-  "permissions": {
-    "allow": [
-      "Read(//mnt/c/spring/PMS_postManager/**)",
-      "Read(//tmp/**)",
-      "Bash(javap net/dv8tion/jda/api/entities/channel/middleman/MessageChannel.class)",
-      "Bash(docker exec *)",
-      "WebSearch",
-      "Bash(./gradlew.bat :api:compileJava -q)"
-    ]
-  }
 }

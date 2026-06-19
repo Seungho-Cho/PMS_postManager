@@ -48,6 +48,10 @@ spring:
             user-name-attribute: id
 
 app:
-  base-url: ${APP_BASE_URL:http://localhost:8181}
+  base-url: ${APP_BASE_URL:http://61.77.227.146:8181}
   discord:
     guild-id: ${DISCORD_GUILD_ID}
+
+logging:
+  level:
+    com.mason.api: DEBUG

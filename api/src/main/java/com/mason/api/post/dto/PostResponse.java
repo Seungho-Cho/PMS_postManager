@@ -18,6 +18,8 @@ public record PostResponse(
     String makerXId,
     Post.PostStatus status,
     LocalDateTime postedAt,
+    String instagramPostUrl,
+    String xPostUrl,
     LocalDateTime createdAt,
     LocalDateTime updatedAt,
     List<PhotoResponse> photos
@@ -37,6 +39,8 @@ public record PostResponse(
             post.getMakerXId(),
             post.getStatus(),
             post.getPostedAt(),
+            post.getInstagramPostUrl(),
+            post.getXPostUrl(),
             post.getCreatedAt(),
             post.getUpdatedAt(),
             post.getPhotos().stream().map(PhotoResponse::from).toList()
