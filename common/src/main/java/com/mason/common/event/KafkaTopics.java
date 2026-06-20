@@ -14,6 +14,9 @@ public final class KafkaTopics {
     /** api -> discord-bot: {@link PostCreated} */
     public static final String POST_CREATED = "post.created";
 
+    /** api -> discord-bot: {@link PostPublished} */
+    public static final String POST_PUBLISHED = "post.published";
+
     private KafkaTopics() {
     }
 }

@@ -40,6 +40,10 @@ public class PhotoUploadListener extends ListenerAdapter {
         watchChannelId.set(channelId);
     }
 
+    public String getWatchChannelId() {
+        return watchChannelId.get();
+    }
+
     @Override
     public void onMessageReceived(MessageReceivedEvent event) {
         String channelId = watchChannelId.get();

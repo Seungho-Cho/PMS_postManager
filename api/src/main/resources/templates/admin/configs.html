@@ -54,12 +54,21 @@ discord.watch-channel-id
     </section>
 
     <section class="admin-section">
-        <h2 class="admin-section-title">예약 발행</h2>
+        <h2 class="admin-section-title">수동 발행</h2>
         <div class="settings-panel">
             <div class="settings-row">
                 <div class="settings-row-label">
+                    <span class="settings-key">스케줄 강제 실행</span>
+                    <span class="settings-meta" id="publishScheduleForceMeta">오늘 이미 자동 실행됐는지와 무관하게, 예약 발행 스케줄러를 즉시 실행합니다 (Instagram+X 동시 발행).</span>
+                </div>
+                <div class="settings-row-actions">
+                    <button type="button" id="publishScheduleForceBtn" class="save-btn">지금 발행</button>
+                </div>
+            </div>
+            <div class="settings-row">
+                <div class="settings-row-label">
                     <span class="settings-key">Instagram 수동 발행</span>
-                    <span class="settings-meta" id="publishScheduleInstagramMeta">예약(SCHEDULED) 상태 중 가장 오래된 포스트 1건을 Instagram에 발행합니다.</span>
+                    <span class="settings-meta" id="publishScheduleInstagramMeta">예약(SCHEDULED) 상태 중 가장 오래된 포스트 1건을 Instagram에만 발행합니다.</span>
                 </div>
                 <div class="settings-row-actions">
                     <button type="button" id="publishScheduleInstagramBtn" class="save-btn">지금 발행</button>
@@ -68,7 +77,7 @@ discord.watch-channel-id
             <div class="settings-row">
                 <div class="settings-row-label">
                     <span class="settings-key">X 수동 발행</span>
-                    <span class="settings-meta" id="publishScheduleXMeta">예약(SCHEDULED) 상태 중 가장 오래된 포스트 1건을 X에 발행합니다.</span>
+                    <span class="settings-meta" id="publishScheduleXMeta">예약(SCHEDULED) 상태 중 가장 오래된 포스트 1건을 X에만 발행합니다.</span>
                 </div>
                 <div class="settings-row-actions">
                     <button type="button" id="publishScheduleXBtn" class="save-btn">지금 발행</button>

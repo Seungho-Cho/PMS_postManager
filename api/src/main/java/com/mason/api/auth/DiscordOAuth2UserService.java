@@ -1,9 +1,17 @@
 package com.mason.api.auth;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+import com.mason.api.config.AppConfigService;
+
+import jakarta.persistence.EntityNotFoundException;
+
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
@@ -18,12 +26,16 @@ import org.springframework.web.client.RestClient;
 @Service
 public class DiscordOAuth2UserService implements OAuth2UserService<OAuth2UserRequest, OAuth2User> {
 
+    private static final String ADMIN_DISCORD_ID_CONFIG = "discord.admin-id";
+
     private final DefaultOAuth2UserService delegate = new DefaultOAuth2UserService();
     private final DiscordGuildProperties guildProperties;
+    private final AppConfigService appConfigService;
     private final RestClient restClient = RestClient.create();
 
-    public DiscordOAuth2UserService(DiscordGuildProperties guildProperties) {
+    public DiscordOAuth2UserService(DiscordGuildProperties guildProperties, AppConfigService appConfigService) {
         this.guildProperties = guildProperties;
+        this.appConfigService = appConfigService;
     }
 
     @Override
@@ -40,7 +52,21 @@ public class DiscordOAuth2UserService implements OAuth2UserService<OAuth2UserReq
         Map<String, Object> attributes = new HashMap<>(user.getAttributes());
         attributes.put("guildNickname", guildNickname);
 
-        return new DefaultOAuth2User(user.getAuthorities(), attributes, "id");
+        List<GrantedAuthority> authorities = new ArrayList<>(user.getAuthorities());
+        String discordId = (String) attributes.get("id");
+        if (discordId != null && discordId.equals(readAdminDiscordId())) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_ADMIN"));
+        }
+
+        return new DefaultOAuth2User(authorities, attributes, "id");
+    }
+
+    private String readAdminDiscordId() {
+        try {
+            return appConfigService.findByKey(ADMIN_DISCORD_ID_CONFIG).getValue();
+        } catch (EntityNotFoundException e) {
+            return null;
+        }
     }
 
     private String getGuildMemberId(String accessToken) {

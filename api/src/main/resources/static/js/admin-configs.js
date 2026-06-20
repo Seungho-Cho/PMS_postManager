@@ -321,6 +321,7 @@ function setupPublishScheduleButton(buttonId, metaId, apiPath) {
     });
 }
 
+setupPublishScheduleButton('publishScheduleForceBtn', 'publishScheduleForceMeta', '/api/posts/schedule/force-run');
 setupPublishScheduleButton('publishScheduleInstagramBtn', 'publishScheduleInstagramMeta', '/api/instagram/publish-oldest-scheduled');
 setupPublishScheduleButton('publishScheduleXBtn', 'publishScheduleXMeta', '/api/x/publish-oldest-scheduled');
 

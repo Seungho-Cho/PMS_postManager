@@ -10,13 +10,17 @@ import java.time.format.DateTimeParseException;
 import com.mason.api.config.AppConfigService;
 import com.mason.api.instagram.InstagramPublishingService;
 import com.mason.api.instagram.dto.InstagramStatusResponse;
+import com.mason.api.post.dto.PublishOldestScheduledResponse;
 import com.mason.api.post.entity.Post;
 import com.mason.api.x.XPublishingService;
+import com.mason.common.event.KafkaTopics;
+import com.mason.common.event.PostPublished;
 
 import jakarta.persistence.EntityNotFoundException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,12 +35,14 @@ public class PostScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(PostScheduler.class);
     private static final String SCHEDULE_TIME_CONFIG = "web.schedule.post.time";
+    private static final String ADMIN_DISCORD_ID_CONFIG = "discord.admin-id";
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
     private final AppConfigService appConfigService;
     private final PostRepository postRepository;
     private final InstagramPublishingService instagramPublishingService;
     private final XPublishingService xPublishingService;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
     private LocalDate lastRunDate;
 
@@ -44,12 +50,14 @@ public class PostScheduler {
         AppConfigService appConfigService,
         PostRepository postRepository,
         InstagramPublishingService instagramPublishingService,
-        XPublishingService xPublishingService
+        XPublishingService xPublishingService,
+        KafkaTemplate<String, Object> kafkaTemplate
     ) {
         this.appConfigService = appConfigService;
         this.postRepository = postRepository;
         this.instagramPublishingService = instagramPublishingService;
         this.xPublishingService = xPublishingService;
+        this.kafkaTemplate = kafkaTemplate;
     }
 
     @Scheduled(fixedRate = 60_000)
@@ -76,14 +84,17 @@ public class PostScheduler {
         } catch (EntityNotFoundException e) {
             log.warn("[Scheduler] {} 설정이 없어 자동 발행을 건너뜁니다.", SCHEDULE_TIME_CONFIG);
             return null;
-        } catch (DateTimeParseException | DateTimeException e) {
+        } catch (DateTimeException e) {
             log.warn("[Scheduler] {} 설정값을 HH:mm 형식으로 해석할 수 없습니다: {}", SCHEDULE_TIME_CONFIG, e.getMessage());
             return null;
         }
     }
 
+    /**
+     * 설정 화면의 "스케줄 강제 실행" 버튼에서도 호출된다 — 오늘 이미 자동 실행됐었는지는 따지지 않는다.
+     */
     @Transactional
-    public void publishOldestScheduledPost() {
+    public PublishOldestScheduledResponse publishOldestScheduledPost() {
         InstagramStatusResponse instagramStatus = instagramPublishingService.ensureTokenFresh();
         if (!instagramStatus.valid()) {
             log.warn("[Scheduler] Instagram 토큰이 유효하지 않습니다: {}", instagramStatus.message());
@@ -93,15 +104,37 @@ public class PostScheduler {
             .orElse(null);
         if (post == null) {
             log.debug("[Scheduler] 발행할 예약 포스트가 없습니다.");
-            return;
+            return new PublishOldestScheduledResponse(false, null, false, "발행할 예약 포스트가 없습니다.");
         }
 
         boolean instagramOk = instagramStatus.valid() && instagramPublishingService.publish(post).success();
         boolean xOk = xPublishingService.publish(post).success();
+        boolean success = instagramOk && xOk;
 
-        if (!instagramOk || !xOk) {
+        if (!success) {
             post.markFailed();
         }
         log.info("[Scheduler] post id={} 발행 결과 instagram={}, x={}", post.getId(), instagramOk, xOk);
+
+        kafkaTemplate.send(KafkaTopics.POST_PUBLISHED, new PostPublished(
+            post.getDiscordMessageId(),
+            post.getAuthorDiscordId(),
+            success,
+            post.getInstagramPostUrl(),
+            post.getXPostUrl(),
+            readAdminDiscordId()
+        ));
+
+        String message = "Instagram: %s, X: %s".formatted(instagramOk ? "성공" : "실패", xOk ? "성공" : "실패");
+        return new PublishOldestScheduledResponse(true, post.getId(), success, message);
+    }
+
+    private String readAdminDiscordId() {
+        try {
+            return appConfigService.findByKey(ADMIN_DISCORD_ID_CONFIG).getValue();
+        } catch (EntityNotFoundException e) {
+            log.warn("[Scheduler] {} 설정이 없어 실패 알림에 관리자 멘션을 포함하지 못합니다.", ADMIN_DISCORD_ID_CONFIG);
+            return null;
+        }
     }
 }
