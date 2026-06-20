@@ -2,6 +2,8 @@ package com.mason.api.post;
 
 import java.util.List;
 
+import com.mason.api.log.AppLogService;
+import com.mason.api.log.dto.AppLogResponse;
 import com.mason.api.post.dto.CaptionPreviewRequest;
 import com.mason.api.post.dto.CaptionPreviewResponse;
 import com.mason.api.post.dto.PostResponse;
@@ -28,15 +30,18 @@ public class PostRestController {
     private final PostService postService;
     private final PostCaptionFormatter postCaptionFormatter;
     private final TagSuggestionService tagSuggestionService;
+    private final AppLogService appLogService;
 
     public PostRestController(
         PostService postService,
         PostCaptionFormatter postCaptionFormatter,
-        TagSuggestionService tagSuggestionService
+        TagSuggestionService tagSuggestionService,
+        AppLogService appLogService
     ) {
         this.postService = postService;
         this.postCaptionFormatter = postCaptionFormatter;
         this.tagSuggestionService = tagSuggestionService;
+        this.appLogService = appLogService;
     }
 
     @GetMapping
@@ -81,6 +86,13 @@ public class PostRestController {
     @PostMapping("/suggest-tags")
     public TagSuggestionResponse suggestTags(@RequestBody TagSuggestionRequest request) {
         return new TagSuggestionResponse(tagSuggestionService.suggest(request.title(), request.caption()));
+    }
+
+    @GetMapping("/{id}/logs")
+    public List<AppLogResponse> findLogs(@PathVariable Long id) {
+        return appLogService.findByTargetId(String.valueOf(id)).stream()
+            .map(AppLogResponse::from)
+            .toList();
     }
 
     @DeleteMapping("/{id}")

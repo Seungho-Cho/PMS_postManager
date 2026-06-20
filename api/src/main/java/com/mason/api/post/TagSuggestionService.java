@@ -5,6 +5,8 @@ import java.util.List;
 
 import com.mason.api.config.AppConfigService;
 import com.mason.api.groq.GroqClient;
+import com.mason.api.log.AppLogService;
+import com.mason.api.log.entity.AppLog.LogSource;
 
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -26,10 +28,12 @@ public class TagSuggestionService {
 
     private final AppConfigService appConfigService;
     private final GroqClient groqClient;
+    private final AppLogService appLogService;
 
-    public TagSuggestionService(AppConfigService appConfigService, GroqClient groqClient) {
+    public TagSuggestionService(AppConfigService appConfigService, GroqClient groqClient, AppLogService appLogService) {
         this.appConfigService = appConfigService;
         this.groqClient = groqClient;
+        this.appLogService = appLogService;
     }
 
     public List<String> suggest(String title, String caption) {
@@ -39,7 +43,13 @@ public class TagSuggestionService {
 
         String userPrompt = basePrompt + "\n제목: " + nullToEmpty(title) + "\n캡션: " + nullToEmpty(caption);
 
-        String content = groqClient.complete(apiKey, model, FORMAT_INSTRUCTION, userPrompt);
+        String content;
+        try {
+            content = groqClient.complete(apiKey, model, FORMAT_INSTRUCTION, userPrompt);
+        } catch (RuntimeException e) {
+            appLogService.record(LogSource.GROQ, null, e.getMessage(), e);
+            throw e;
+        }
 
         return Arrays.stream(content.trim().split("\\s+"))
             .filter(StringUtils::hasText)

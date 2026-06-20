@@ -80,10 +80,10 @@ public class InstagramClient {
             log.debug("[Instagram] media published: mediaId={}", mediaId);
             String permalink = getPermalink(accessToken, mediaId);
             log.debug("[Instagram] permalink resolved: mediaId={}, permalink={}", mediaId, permalink);
-            return new PublishResult(true, permalink, null);
+            return new PublishResult(true, permalink, null, null);
         } catch (RestClientResponseException e) {
             log.warn("[Instagram] publish failed: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString());
-            return new PublishResult(false, null, extractErrorMessage(e));
+            return new PublishResult(false, null, extractErrorMessage(e), e.getResponseBodyAsString());
         }
     }
 
@@ -226,7 +226,7 @@ public class InstagramClient {
     public record RefreshTokenResult(boolean success, String newAccessToken, String message) {
     }
 
-    public record PublishResult(boolean success, String permalink, String message) {
+    public record PublishResult(boolean success, String permalink, String message, String rawResponse) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.mason.api.instagram.dto.InstagramStatusResponse;
+import com.mason.api.log.AppLogService;
+import com.mason.api.log.entity.AppLog.LogSource;
 import com.mason.api.post.PostCaptionFormatter;
 import com.mason.api.post.PostRepository;
 import com.mason.api.post.SnsPlatform;
@@ -29,6 +31,7 @@ public class InstagramPublishingService {
     private final InstagramKeyService instagramKeyService;
     private final InstagramClient instagramClient;
     private final PostCaptionFormatter postCaptionFormatter;
+    private final AppLogService appLogService;
     private final String baseUrl;
 
     public InstagramPublishingService(
@@ -36,12 +39,14 @@ public class InstagramPublishingService {
         InstagramKeyService instagramKeyService,
         InstagramClient instagramClient,
         PostCaptionFormatter postCaptionFormatter,
+        AppLogService appLogService,
         @Value("${app.base-url}") String baseUrl
     ) {
         this.postRepository = postRepository;
         this.instagramKeyService = instagramKeyService;
         this.instagramClient = instagramClient;
         this.postCaptionFormatter = postCaptionFormatter;
+        this.appLogService = appLogService;
         this.baseUrl = baseUrl;
     }
 
@@ -94,7 +99,16 @@ public class InstagramPublishingService {
             .toList();
         log.debug("[Instagram] publishing post id={}, imageUrls={}", post.getId(), imageUrls);
 
-        InstagramClient.PublishResult result = instagramClient.publish(accessToken, imageUrls, caption);
+        InstagramClient.PublishResult result;
+        try {
+            result = instagramClient.publish(accessToken, imageUrls, caption);
+        } catch (RuntimeException e) {
+            log.warn("[Instagram] post id={} publish error", post.getId(), e);
+            appLogService.record(LogSource.INSTAGRAM, String.valueOf(post.getId()), e.getMessage(), e);
+            post.markFailed();
+            return new PublishOldestScheduledResponse(true, post.getId(), false, "Instagram 발행 중 오류가 발생했습니다: " + e.getMessage());
+        }
+
         if (result.success()) {
             log.info("[Instagram] post id={} published, permalink={}", post.getId(), result.permalink());
             post.markInstagramPosted(result.permalink());
@@ -102,6 +116,7 @@ public class InstagramPublishingService {
         }
 
         log.warn("[Instagram] post id={} publish failed: {}", post.getId(), result.message());
+        appLogService.record(LogSource.INSTAGRAM, String.valueOf(post.getId()), result.message(), result.rawResponse());
         post.markFailed();
         return new PublishOldestScheduledResponse(true, post.getId(), false, result.message());
     }

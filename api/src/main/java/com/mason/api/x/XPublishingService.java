@@ -3,6 +3,8 @@ package com.mason.api.x;
 import java.util.List;
 
 import com.mason.api.image.PhotoRenderService;
+import com.mason.api.log.AppLogService;
+import com.mason.api.log.entity.AppLog.LogSource;
 import com.mason.api.post.PostCaptionFormatter;
 import com.mason.api.post.PostRepository;
 import com.mason.api.post.SnsPlatform;
@@ -29,19 +31,22 @@ public class XPublishingService {
     private final XClient xClient;
     private final PostCaptionFormatter postCaptionFormatter;
     private final PhotoRenderService photoRenderService;
+    private final AppLogService appLogService;
 
     public XPublishingService(
         PostRepository postRepository,
         XKeyService xKeyService,
         XClient xClient,
         PostCaptionFormatter postCaptionFormatter,
-        PhotoRenderService photoRenderService
+        PhotoRenderService photoRenderService,
+        AppLogService appLogService
     ) {
         this.postRepository = postRepository;
         this.xKeyService = xKeyService;
         this.xClient = xClient;
         this.postCaptionFormatter = postCaptionFormatter;
         this.photoRenderService = photoRenderService;
+        this.appLogService = appLogService;
     }
 
     @Transactional
@@ -74,7 +79,16 @@ public class XPublishingService {
             .toList();
         log.debug("[X] publishing post id={}, imageCount={}", post.getId(), images.size());
 
-        XClient.PublishResult result = xClient.publish(xKeyService.getCredentials(), caption, images);
+        XClient.PublishResult result;
+        try {
+            result = xClient.publish(xKeyService.getCredentials(), caption, images);
+        } catch (RuntimeException e) {
+            log.warn("[X] post id={} publish error", post.getId(), e);
+            appLogService.record(LogSource.X, String.valueOf(post.getId()), e.getMessage(), e);
+            post.markFailed();
+            return new PublishOldestScheduledResponse(true, post.getId(), false, "X 발행 중 오류가 발생했습니다: " + e.getMessage());
+        }
+
         if (result.success()) {
             log.info("[X] post id={} published, permalink={}", post.getId(), result.permalink());
             post.markXPosted(result.permalink());
@@ -82,6 +96,7 @@ public class XPublishingService {
         }
 
         log.warn("[X] post id={} publish failed: {}", post.getId(), result.message());
+        appLogService.record(LogSource.X, String.valueOf(post.getId()), result.message(), result.rawResponse());
         post.markFailed();
         return new PublishOldestScheduledResponse(true, post.getId(), false, result.message());
     }

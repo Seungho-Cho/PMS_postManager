@@ -5,6 +5,7 @@ const errorBanner = document.getElementById('errorBanner');
 
 const failureLogModal = document.getElementById('failureLogModal');
 const failureLogCloseBtn = document.getElementById('failureLogCloseBtn');
+const failureLogBody = document.getElementById('failureLogBody');
 
 function escapeHtml(text) {
     const div = document.createElement('div');
@@ -97,8 +98,33 @@ async function loadPosts() {
     renderGrid(await res.json());
 }
 
-function openFailureLogModal() {
+function renderFailureLogs(logs) {
+    if (logs.length === 0) {
+        failureLogBody.innerHTML = '<p class="failure-log-empty">남은 에러 로그가 없습니다.</p>';
+        return;
+    }
+    failureLogBody.innerHTML = logs.map((entry) => `
+        <div class="failure-log-item">
+            <div class="failure-log-item-header">
+                <span class="failure-log-source">${escapeHtml(entry.source)}</span>
+                <span class="failure-log-time">${escapeHtml(formatDateTime(entry.createdAt))}</span>
+            </div>
+            <div class="failure-log-message">${escapeHtml(entry.message)}</div>
+            ${entry.detail ? `<pre class="failure-log-detail">${escapeHtml(entry.detail)}</pre>` : ''}
+        </div>
+    `).join('');
+}
+
+async function openFailureLogModal(postId) {
     failureLogModal.hidden = false;
+    failureLogBody.innerHTML = '<p class="failure-log-empty">불러오는 중...</p>';
+
+    const res = await fetch(`${API_BASE}/${postId}/logs`);
+    if (!res.ok) {
+        failureLogBody.innerHTML = '<p class="failure-log-empty">에러 로그를 불러오지 못했습니다.</p>';
+        return;
+    }
+    renderFailureLogs(await res.json());
 }
 
 function closeFailureLogModal() {
@@ -108,7 +134,7 @@ function closeFailureLogModal() {
 function handleGridClick(event) {
     const statusBtn = event.target.closest('.post-status-btn');
     if (statusBtn) {
-        openFailureLogModal();
+        openFailureLogModal(statusBtn.dataset.id);
         return;
     }
 

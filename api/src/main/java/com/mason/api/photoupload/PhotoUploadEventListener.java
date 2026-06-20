@@ -2,6 +2,8 @@ package com.mason.api.photoupload;
 
 import java.io.ByteArrayOutputStream;
 
+import com.mason.api.log.AppLogService;
+import com.mason.api.log.entity.AppLog.LogSource;
 import com.mason.api.post.PostRepository;
 import com.mason.api.post.entity.Photo;
 import com.mason.api.post.entity.Post;
@@ -36,6 +38,7 @@ public class PhotoUploadEventListener {
     private final PostRepository postRepository;
     private final R2ClientProvider r2ClientProvider;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final AppLogService appLogService;
     private final String baseUrl;
     private final RestClient restClient = RestClient.create();
 
@@ -43,11 +46,13 @@ public class PhotoUploadEventListener {
         PostRepository postRepository,
         R2ClientProvider r2ClientProvider,
         KafkaTemplate<String, Object> kafkaTemplate,
+        AppLogService appLogService,
         @Value("${app.base-url}") String baseUrl
     ) {
         this.postRepository = postRepository;
         this.r2ClientProvider = r2ClientProvider;
         this.kafkaTemplate = kafkaTemplate;
+        this.appLogService = appLogService;
         this.baseUrl = baseUrl;
     }
 
@@ -58,24 +63,30 @@ public class PhotoUploadEventListener {
             return;
         }
 
-        R2Client r2Client = r2ClientProvider.getClient();
-        Post post = new Post(
-            event.discordMessageId(),
-            event.uploaderDiscordId(),
-            event.uploaderDiscordIconUrl(),
-            event.uploaderDiscordNickname()
-        );
+        try {
+            R2Client r2Client = r2ClientProvider.getClient();
+            Post post = new Post(
+                event.discordMessageId(),
+                event.uploaderDiscordId(),
+                event.uploaderDiscordIconUrl(),
+                event.uploaderDiscordNickname()
+            );
 
-        int index = 0;
-        for (String attachmentUrl : event.attachmentUrls()) {
-            post.addPhoto(uploadPhoto(r2Client, post, event.discordMessageId(), index++, attachmentUrl));
+            int index = 0;
+            for (String attachmentUrl : event.attachmentUrls()) {
+                post.addPhoto(uploadPhoto(r2Client, post, event.discordMessageId(), index++, attachmentUrl));
+            }
+
+            postRepository.save(post);
+            log.info("Post 생성 완료: discordMessageId={}, photoCount={}", event.discordMessageId(), post.getPhotos().size());
+
+            String postEditUrl = baseUrl + "/posts/" + post.getId();
+            kafkaTemplate.send(KafkaTopics.POST_CREATED, new PostCreated(event.discordMessageId(), event.discordChannelId(), postEditUrl));
+        } catch (RuntimeException e) {
+            log.error("Post 생성 실패: discordMessageId={}", event.discordMessageId(), e);
+            appLogService.record(LogSource.DISCORD_BOT, event.discordMessageId(), e.getMessage(), e);
+            throw e;
         }
-
-        postRepository.save(post);
-        log.info("Post 생성 완료: discordMessageId={}, photoCount={}", event.discordMessageId(), post.getPhotos().size());
-
-        String postEditUrl = baseUrl + "/posts/" + post.getId();
-        kafkaTemplate.send(KafkaTopics.POST_CREATED, new PostCreated(event.discordMessageId(), event.discordChannelId(), postEditUrl));
     }
 
     private Photo uploadPhoto(R2Client r2Client, Post post, String discordMessageId, int index, String attachmentUrl) {

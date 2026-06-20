@@ -47,10 +47,10 @@ public class XClient {
                 .toList();
             String tweetId = createTweet(credentials, text, mediaIds);
             String permalink = "https://x.com/i/web/status/" + tweetId;
-            return new PublishResult(true, permalink, null);
+            return new PublishResult(true, permalink, null, null);
         } catch (RestClientResponseException e) {
             log.warn("[X] publish failed: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString());
-            return new PublishResult(false, null, extractErrorMessage(e));
+            return new PublishResult(false, null, extractErrorMessage(e), e.getResponseBodyAsString());
         }
     }
 
@@ -122,7 +122,7 @@ public class XClient {
         return "X API 호출에 실패했습니다.";
     }
 
-    public record PublishResult(boolean success, String permalink, String message) {
+    public record PublishResult(boolean success, String permalink, String message, String rawResponse) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

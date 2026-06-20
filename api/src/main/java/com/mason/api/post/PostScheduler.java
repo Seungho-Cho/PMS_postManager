@@ -10,6 +10,8 @@ import java.time.format.DateTimeParseException;
 import com.mason.api.config.AppConfigService;
 import com.mason.api.instagram.InstagramPublishingService;
 import com.mason.api.instagram.dto.InstagramStatusResponse;
+import com.mason.api.log.AppLogService;
+import com.mason.api.log.entity.AppLog.LogSource;
 import com.mason.api.post.dto.PublishOldestScheduledResponse;
 import com.mason.api.post.entity.Post;
 import com.mason.api.x.XPublishingService;
@@ -43,6 +45,7 @@ public class PostScheduler {
     private final InstagramPublishingService instagramPublishingService;
     private final XPublishingService xPublishingService;
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final AppLogService appLogService;
 
     private LocalDate lastRunDate;
 
@@ -51,13 +54,15 @@ public class PostScheduler {
         PostRepository postRepository,
         InstagramPublishingService instagramPublishingService,
         XPublishingService xPublishingService,
-        KafkaTemplate<String, Object> kafkaTemplate
+        KafkaTemplate<String, Object> kafkaTemplate,
+        AppLogService appLogService
     ) {
         this.appConfigService = appConfigService;
         this.postRepository = postRepository;
         this.instagramPublishingService = instagramPublishingService;
         this.xPublishingService = xPublishingService;
         this.kafkaTemplate = kafkaTemplate;
+        this.appLogService = appLogService;
     }
 
     @Scheduled(fixedRate = 60_000)
@@ -98,6 +103,7 @@ public class PostScheduler {
         InstagramStatusResponse instagramStatus = instagramPublishingService.ensureTokenFresh();
         if (!instagramStatus.valid()) {
             log.warn("[Scheduler] Instagram 토큰이 유효하지 않습니다: {}", instagramStatus.message());
+            appLogService.record(LogSource.INSTAGRAM, null, instagramStatus.message(), (String) null);
         }
 
         Post post = postRepository.findFirstByStatusOrderByCreatedAtAsc(Post.PostStatus.SCHEDULED)
@@ -113,6 +119,8 @@ public class PostScheduler {
 
         if (!success) {
             post.markFailed();
+            appLogService.record(LogSource.POST_SCHEDULER, String.valueOf(post.getId()),
+                "예약 발행 실패 (instagram=%s, x=%s)".formatted(instagramOk, xOk), (String) null);
         }
         log.info("[Scheduler] post id={} 발행 결과 instagram={}, x={}", post.getId(), instagramOk, xOk);
 
