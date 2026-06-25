@@ -12,7 +12,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
@@ -48,8 +47,7 @@ public class Post {
 	@Column(name = "title")
 	private String title;
 
-    @Lob
-    @Column(name = "caption")
+    @Column(name = "caption", columnDefinition = "text")
     private String caption;
 
     @Column(name = "maker_name")

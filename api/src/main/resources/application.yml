@@ -10,7 +10,7 @@ spring:
   application:
     name: api
   datasource:
-    url: jdbc:postgresql://localhost:5432/pms
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/pms
     driver-class-name: org.postgresql.Driver
     username: pms
     password: pms

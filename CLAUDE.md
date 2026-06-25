@@ -48,7 +48,7 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 
 ### 서비스 구성 (2개 + 공통 모듈)
 - **api**: REST API, 인증, 도메인 로직 전부 (Post/Photo/Tag), 예약 발행 스케줄링(`@Scheduled`), DB 쓰기 단일 책임자
-  - 도메인 모듈: 사용자/인증, 포스팅(Post/Photo), 태그 추천(Groq), Instagram/X 연동, 이미지 리사이징(`com.mason.api.image`), 커스텀 메뉴("바로가기"), 설정 관리(app_configs), 예약 발행 스케줄링(`PostScheduler`)
+  - 도메인 모듈: 사용자/인증, 포스팅(Post/Photo), 태그 추천(Groq), Instagram/X 연동, 이미지 리사이징(`com.mason.api.image`), 커스텀 메뉴("바로가기"), 설정 관리(app_configs), 예약 발행 스케줄링(`PostScheduler`), 에러 로그(`com.mason.api.log`)
 - **discord-bot**: JDA 기반, 상시 WebSocket 연결 유지, 특정 채널 사진 업로드 감지 → 첨부파일 URL을 Kafka로 전달 (R2 업로드는 직접 하지 않음, 자격증명을 들고 있지 않음)
 - **common**: 두 서비스가 공유하는 라이브러리 모듈 (도메인 로직 없음). 현재는 Kafka 이벤트 DTO만 가짐
   - R2(`com.mason.api.r2`), Groq(`com.mason.api.groq`), Instagram Graph API(`com.mason.api.instagram`), X API(`com.mason.api.x`) 클라이언트는 모두 `api`에서만 쓰는 단순 HTTP 호출이라 `common`으로 분리하지 않고 `api` 내부에 위치 — 두 번째 사용처가 생기면 그때 `common`으로 끌어올린다
@@ -122,6 +122,10 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
   - `SecurityConfig`에 `/image/**`를 정적 자원(`/images/**`)과 분리해 별도로 `permitAll` 등록 (외부 SNS 서버가 직접 호출하므로 인증 불가)
 - Groq: `com.mason.api.groq` — `GroqClient`(Chat Completions 단순 HTTP 호출) + `TagSuggestionService`(포스트 제목/캡션 기반 해시태그 추천)
   - API 키/모델명/베이스 프롬프트 전부 `app_configs`(`groq.api.key`, `groq.llm.model`, `groq.base.prompt`)에서 읽어와 코드 재배포 없이 프롬프트 튜닝 가능
+- 에러 로그: `com.mason.api.log` — 외부 연동/스케줄러 실패를 DB(`app_logs`)에 남기는 범용 로그. `AppLog`(`source`/`targetId`/`message`/`detail`(텍스트, 원본 응답 바디나 스택트레이스) /`createdAt`), `source`는 `POST_SCHEDULER`/`INSTAGRAM`/`X`/`GROQ`/`DISCORD_BOT`/`SYSTEM`
+  - `AppLogService.record(...)`: `@Transactional(REQUIRES_NEW)`로 별도 트랜잭션에 커밋 — 호출부(예: 발행 트랜잭션)가 실패해 롤백되어도 로그는 남아야 해서
+  - 호출 지점: `InstagramPublishingService`/`XPublishingService`(발행 실패 시 API 원본 응답 바디까지 `detail`에 저장, 컨테이너 처리 오류 등 기존에 잡지 못했던 예외도 캐치해 `markFailed()` 처리), `PostScheduler`(Instagram 토큰 무효·전체 발행 실패 시 요약 로그), `PhotoUploadEventListener`(R2 업로드/Post 생성 실패 시 스택트레이스 기록 후 재throw — Kafka 재시도 동작은 그대로 유지), `TagSuggestionService`(Groq 호출 실패 시 기록 후 재throw)
+  - 조회: `GET /api/posts/{id}/logs`(`PostRestController`, `targetId=postId`로 매칭) — `/posts` 목록 화면에서 "포스팅 실패" 배지 클릭 시 모달(`failureLogModal`)에서 source/message/시각/원본 응답을 바로 확인 가능 (기존 "추후 제공" 안내 문구였던 자리)
 - 위 클라이언트들은 api에서만 쓰는 단순 HTTP 호출이라 `common`으로 분리하지 않음
 - HTTP 클라이언트: WebClient / RestClient (현재는 Spring 6 `RestClient`만 사용 중)
 - 장애 대응: Resilience4j (재시도, 서킷브레이커, 레이트리밋) — **아직 미적용**, 대상은 Instagram Graph API, X API, Groq API
@@ -194,10 +198,21 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - [x] Instagram 토큰 자동 갱신 — 전용 스케줄러 대신 `ensureTokenFresh()`를 발행 스케줄러/수동 버튼 호출 시점마다 체크하는 방식으로 구현 (만료 10일 이내면 갱신)
 - [x] X API 클라이언트 구현 (`com.mason.api.x`) — OAuth 1.0a 직접 서명(`XOAuth1Signer`), 사진 발행까지 구현. 영상 업로드(청크 업로드)는 미구현, 레이트리밋 대응은 아직 없음
 - [x] 예약 발행 스케줄링 구현 — `PostScheduler`(`@Scheduled(fixedRate=60_000)` 폴링), `web.schedule.post.time` 설정 시각에 하루 1번 Instagram+X 동시 발행, 둘 다 성공해야 `POSTED`
-- [ ] 발행 실패 원인 로그 — 현재는 `Post.status=FAILED`만 남기고 실패 사유는 별도 저장 안 함. "추후 공통 로그 처리 구현하면서 전용 엔티티로 추가" 예정 (어드민 포스트 목록의 "포스팅 실패 로그" 모달은 현재 안내 문구만 표시)
+- [x] 발행 실패 원인 로그 — `com.mason.api.log`(`AppLog`/`AppLogService`)로 구현 완료. Instagram/X 발행 실패 시 API 원본 응답까지 저장, `GET /api/posts/{id}/logs`로 조회, `/posts` 목록의 "포스팅 실패" 배지 클릭 시 모달에서 확인 가능
 - [ ] `PostScheduler`의 "오늘 이미 실행했는지" 가드가 인스턴스 메모리(`lastRunDate`)뿐이라, 재배포/재시작 시 같은 날 중복 실행될 수 있음 — 운영 규모가 커지면 DB나 Redis 기반으로 바꿀 것
 - [ ] Resilience4j 적용 — 대상이 Groq/Instagram Graph API/X API 3개로 확정됨, 아직 미적용
 - [x] Gradle 멀티모듈 구조 (api / discord-bot / common) — 완료
 - [x] 모노레포 결정 — 완료
 - [x] Kafka 토픽 설계 — `PhotoUploadRequested`, `DiscordBotConnectCommand` 구현 완료, `PostCreated`(역방향)는 DTO만 정의되고 발행 로직은 미구현
 - [ ] ERD 공식 다이어그램 — 엔티티 자체는 이미 구현됨(Post/Photo/AppConfig/CustomMenuItem), 별도 다이어그램 문서화는 아직 안 함
+
+### 포트폴리오용 추가 적용 기술 (필수/여유 항목 중 미적용)
+- [ ] Redis 적용 — 캐싱, Discord 연동 토큰 저장, 스케줄링 분산 락(Redisson, `PostScheduler`의 `lastRunDate` 인스턴스 메모리 가드를 대체), 외부 API 레이트리밋 카운터. 현재 `build.gradle`에 의존성 자체가 없음
+- [ ] Virtual Threads 활성화 — `spring.threads.virtual.enabled=true` 미설정. I/O 바운드 외부 호출(Instagram/X/Groq) 多 근거로 도입
+- [ ] Resilience4j 적용 — 대상 Groq/Instagram Graph API/X API 3개 확정, 아직 미적용 ([ ] 기존 항목과 동일, 위 203번 줄 참고)
+- [ ] Actuator + Micrometer — 현재 `build.gradle`에 미포함. Resilience4j 서킷브레이커 상태, 외부 API 호출 메트릭 노출용
+- [ ] 구조화 로깅(Logback JSON) — 현재 기본 로깅 포맷. `AppLog`(DB 저장, 비즈니스 실패 추적용)와는 별개로 운영 로그 자체의 구조화는 미적용
+- [ ] Testcontainers 기반 통합 테스트 — PostgreSQL/Redis/Kafka 대상, 현재 테스트 의존성은 `spring-boot-starter-test`뿐
+- [ ] QueryDSL — 포스트 목록/검색 기능이 커지면 도입 (관련: 포스트 목록/검색 로드맵)
+- [ ] Prometheus + Grafana — 여유 있으면, 외부 API별 성공률/응답시간/서킷브레이커 오픈 횟수 대시보드
+- [ ] HashiCorp Vault — 여유 있으면, 현재 API 키는 DB(`app_configs`)에 평문/AES 암호화 저장 방식
