@@ -200,6 +200,7 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - [x] 예약 발행 스케줄링 구현 — `PostScheduler`(`@Scheduled(fixedRate=60_000)` 폴링), `web.schedule.post.time` 설정 시각에 하루 1번 Instagram+X 동시 발행, 둘 다 성공해야 `POSTED`
 - [x] 발행 실패 원인 로그 — `com.mason.api.log`(`AppLog`/`AppLogService`)로 구현 완료. Instagram/X 발행 실패 시 API 원본 응답까지 저장, `GET /api/posts/{id}/logs`로 조회, `/posts` 목록의 "포스팅 실패" 배지 클릭 시 모달에서 확인 가능
 - [ ] `PostScheduler`의 "오늘 이미 실행했는지" 가드가 인스턴스 메모리(`lastRunDate`)뿐이라, 재배포/재시작 시 같은 날 중복 실행될 수 있음 — 운영 규모가 커지면 DB나 Redis 기반으로 바꿀 것
+- [ ] 사진 개수 제한 검증 — X는 트윗당 최대 4장(`XClient`/`XPublishingService`에 현재 검증 없음). Instagram 카루셀은 최대 10장. Post에 사진 추가 시점(또는 발행 시점)에 플랫폼별 상한 체크 필요
 - [ ] Resilience4j 적용 — 대상이 Groq/Instagram Graph API/X API 3개로 확정됨, 아직 미적용
 - [x] Gradle 멀티모듈 구조 (api / discord-bot / common) — 완료
 - [x] 모노레포 결정 — 완료

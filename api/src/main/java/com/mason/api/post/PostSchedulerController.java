@@ -10,10 +10,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/posts/schedule")
 public class PostSchedulerController {
 
-    private final PostScheduler postScheduler;
+    private final PostPublishService postPublishService;
 
-    public PostSchedulerController(PostScheduler postScheduler) {
-        this.postScheduler = postScheduler;
+    public PostSchedulerController(PostPublishService postPublishService) {
+        this.postPublishService = postPublishService;
     }
 
     /**
@@ -21,6 +21,6 @@ public class PostSchedulerController {
      */
     @PostMapping("/force-run")
     public PublishOldestScheduledResponse forceRun() {
-        return postScheduler.publishOldestScheduledPost();
+        return postPublishService.publishOldestScheduledPost();
     }
 }
