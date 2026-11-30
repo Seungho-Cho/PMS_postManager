@@ -1,0 +1,6 @@
+# 로컬 개발/테스트 (docker-compose.local.yml 또는 IDE에서 SPRING_PROFILES_ACTIVE=local)
+logging:
+  level:
+    com.mason: DEBUG
+    # Kafka 클라이언트의 INFO 로그(기동 시 설정값 덤프 수십 줄 등)가 우리 로그를 묻어서 WARN 이상만 출력
+    org.apache.kafka: WARN

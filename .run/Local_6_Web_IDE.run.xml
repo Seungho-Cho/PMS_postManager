@@ -1,0 +1,14 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Local 6. Web (IDE 실행)" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" folderName="Local">
+    <option name="ACTIVE_PROFILES" value="local" />
+    <envs>
+      <env name="SERVER_PORT" value="18181" />
+    </envs>
+    <module name="PMS_postManager.web.main" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.mason.web.WebApplication" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

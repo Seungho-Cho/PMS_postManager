@@ -16,3 +16,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: local
       LOCAL_SEED_FILE: /seed/local-seed.sql
+
+  discord-bot:
+    environment:
+      SPRING_PROFILES_ACTIVE: local

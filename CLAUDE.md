@@ -248,6 +248,11 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
   - Spring 프로파일: `application.yml`(공통, env 참조만, 환경별 기본값 없음) / `application-local.yml`(IDE용 DB 기본값, 시드, DEBUG 로그) / `application-prod.yml`(스케줄러 on)
   - 예약 발행 스케줄러는 `app.scheduler.enabled=true`일 때만 빈 등록(`@ConditionalOnProperty`) — 기본 false, prod에서만 true. 로컬에서 실제 SNS 계정에 발행되는 사고 방지
   - 로컬 `app_configs` 시드: `deploy/local/seed/local-seed.sql`(gitignore, 템플릿은 `local-seed.example.sql`). Hibernate 테이블 생성 후 매 기동 시 `ON CONFLICT DO NOTHING`으로 실행 → 화면에서 바꾼 값 유지
+  - **새 PC에서 repo 받은 뒤 로컬 셋업**: ① `.env.local.example` → `.env.local` 복사 후 테스트 Discord 값 채우기 ② `deploy/local/seed/local-seed.example.sql` → `local-seed.sql` 복사 후 필수값(Discord 3종 + R2 5종) 채우기 ③ IntelliJ Gradle Reload → 실행 구성 `Local` 폴더 사용
+  - IntelliJ 실행 구성은 `.run/*.run.xml`로 커밋(IDE가 자동 로드). 비밀값은 넣지 않음(값은 전부 `.env.local`/시드에서 읽음). Shell 구성의 bash 경로는 Git for Windows 기본 경로(`C:/Program Files/Git/bin/bash.exe`) 고정 — `bash`로 두면 WSL bash가 잡힐 수 있어서
+    - 1 Up(전체 컨테이너) / 2 Infra Up(kafka+postgres, `--wait`) / 3 PS / 4 Down / 5 Reset(`down -v`) / 6 Web·7 Bot(IDE 실행, 실행 전 2번 자동 수행, 포트 18181로 컨테이너와 같은 OAuth 리다이렉트 사용)
+  - 개발 루프: 평소엔 인프라만 Docker + web/bot은 IDE(6·7번, 로그가 IDE 콘솔에 바로 나오고 디버깅 가능), 이미지/통합 확인 때만 1번. 컨테이너 로그는 IntelliJ Services 창(`Alt+8`, Docker 연결)에서 서비스별로 확인
+  - local 프로파일은 `org.apache.kafka: WARN` — Kafka 클라이언트 INFO 로그(설정값 덤프 등)가 우리 로그를 묻어서
   - 로컬 Discord는 운영과 분리된 테스트용 Application/서버 사용 — 같은 봇 토큰으로 로컬이 접속하면 운영 봇과 이벤트를 중복 수신함 (봇 토큰은 web이 DB에서 읽어 Kafka로 봇에 전달하므로, 로컬 DB에 어떤 토큰이 있느냐가 곧 로컬 봇의 접속 대상)
 
 ### 4-10. 프론트엔드 / 어드민 UI
