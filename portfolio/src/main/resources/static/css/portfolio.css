@@ -347,11 +347,77 @@ a.pf-contact:hover { border-color: var(--color-primary); }
 .pf-contact span:last-child { color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- 작품 상세 ---------- */
-.pf-gallery { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.pf-gallery-main { aspect-ratio: 4 / 3; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--color-border); }
-.pf-gallery-thumbs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+/* 사진 캐러셀: 큰 사진 + 오른쪽 세로 썸네일 목록(84px, 많으면 스크롤) */
+.pf-gallery {
+    flex: 999 1 560px;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 84px;
+    gap: 12px;
+    outline-offset: 4px;
+    border-radius: var(--radius-md);
+}
+.pf-gallery-stage { position: relative; }
+.pf-gallery-main {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    cursor: zoom-in;
+}
+/* 사진 위 반투명 컨트롤 (사진 색과 상관없이 보이도록 테마와 무관한 어두운 배경) */
+.pf-gallery-nav, .pf-gallery-count, .pf-gallery-zoom {
+    position: absolute;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(17, 18, 20, 0.6);
+    color: #fff;
+    backdrop-filter: blur(6px);
+    font: inherit;
+}
+.pf-gallery-nav {
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.pf-gallery-nav.is-prev { left: 12px; }
+.pf-gallery-nav.is-next { right: 12px; }
+.pf-gallery-count { left: 12px; bottom: 12px; padding: 4px 10px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pf-gallery-zoom {
+    right: 12px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.pf-gallery-nav:hover, .pf-gallery-zoom:hover { background: rgba(17, 18, 20, 0.8); }
+.pf-gallery-rail { position: relative; }
+.pf-gallery-thumbs {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+    scrollbar-width: thin;
+}
 .pf-gallery-thumb {
+    width: 100%;
     aspect-ratio: 1 / 1;
+    flex: none;
     min-height: 44px;
     padding: 0;
     border-radius: var(--radius-sm);
@@ -359,9 +425,55 @@ a.pf-contact:hover { border-color: var(--color-primary); }
     overflow: hidden;
     background: var(--color-surface-muted);
     cursor: pointer;
-    opacity: 0.6;
+    opacity: 0.55;
 }
-.pf-gallery-thumb[aria-pressed="true"] { border-color: var(--color-primary); opacity: 1; }
+.pf-gallery-thumb[aria-pressed="true"] { border-color: var(--color-text); opacity: 1; }
+
+/* 사진 크게 보기 */
+.pf-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    background: rgba(5, 6, 8, 0.96);
+    color: #ecedef;
+}
+.pf-viewer-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pf-viewer-stage { flex: 1; min-height: 0; display: flex; align-items: center; gap: 16px; padding: 0 20px; }
+.pf-viewer-stage img { flex: 1; min-width: 0; height: 100%; object-fit: contain; display: block; }
+.pf-viewer-btn {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 999px;
+    border: 0;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font: inherit;
+    font-size: 20px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.pf-viewer-btn.is-nav { width: 56px; height: 56px; font-size: 30px; }
+.pf-viewer-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.pf-viewer-thumbs { display: flex; gap: 8px; padding: 16px 20px; overflow-x: auto; justify-content: safe center; }
+.pf-viewer-thumb {
+    width: 64px;
+    height: 64px;
+    flex: none;
+    padding: 0;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    overflow: hidden;
+    background: #262930;
+    cursor: pointer;
+    opacity: 0.5;
+}
+.pf-viewer-thumb[aria-current="true"] { border-color: #ecedef; opacity: 1; }
 .pf-work-aside { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
 .pf-work-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .pf-work-title-row h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
@@ -599,7 +711,13 @@ body.pf-modal-open { overflow: hidden; }
     .pf-price-edit-row { grid-template-columns: minmax(0, 1fr) 110px 44px; row-gap: 8px; }
     .pf-price-edit-row > :nth-child(3) { grid-column: 1 / 3; }
     .pf-price-edit-head { display: none; }
-    .pf-pick-grid, .pf-gallery-thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .pf-pick-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    /* 폰 폭: 오른쪽 세로 썸네일 대신 큰 사진 아래 가로 줄 */
+    .pf-gallery { grid-template-columns: 1fr; }
+    .pf-gallery-thumbs { position: static; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 0 0 4px; }
+    .pf-gallery-thumb { width: 64px; }
+    .pf-viewer-stage { gap: 8px; padding: 0 8px; }
+    .pf-viewer-btn.is-nav { width: 44px; height: 44px; font-size: 24px; }
     .pf-photo-box { width: 80px; height: 80px; }
     .pf-price-input { width: 100%; }
 }

@@ -19,7 +19,9 @@ INSERT INTO app_configs (config_key, config_value, updated_at) VALUES
   ('r2.bucket',                 '', now()),
   ('r2.access-key',             '', now()),
   ('r2.secret-key',             '', now()),
-  ('r2.public-base-url',        '', now())
+  ('r2.public-base-url',        '', now()),
+  -- 모델러 상세의 '메이슨 오픈카톡으로 상담하기' 버튼 (없으면 버튼 숨김)
+  ('web.kakaotalk.url',         'https://pf.kakao.com/_WxbxlXX/chat', now())
   -- 필요할 때 추가 (테스트용 값만, 추가 시 윗줄 끝에 쉼표):
   -- ('groq.api.key', '', now()), ('groq.llm.model', '', now()), ('groq.base.prompt', '', now()),
   -- ('instagram.api.access.token', '', now()),

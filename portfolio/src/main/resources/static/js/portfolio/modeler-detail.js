@@ -1,6 +1,8 @@
 // 모델러 상세: 프로필(수상 경력/소개) + 작품 그리드(장르 탭) + 의뢰 정보(시작가/연락처)
 const page = document.getElementById('page');
 const modelerId = page.dataset.modelerId;
+// 관리자 설정 web.kakaotalk.url (없으면 상담 버튼 숨김)
+const openChatUrl = page.dataset.openChatUrl || null;
 
 const profilePanel = document.getElementById('profilePanel');
 const commissionPanel = document.getElementById('commissionPanel');
@@ -89,8 +91,7 @@ function renderCommission(m) {
         <div class="pf-side-head"><h2>의뢰 정보</h2>${pfStatus(m.commissionStatus)}</div>
         ${renderPrices(m)}
         ${renderContacts(m)}
-        <!-- TODO: 메이슨 오픈카톡 주소는 설정(app_configs)으로 관리 예정 -->
-        <a href="#" class="pf-btn pf-btn-primary pf-btn-lg" id="openChatBtn">메이슨 오픈카톡으로 상담하기</a>`;
+        ${openChatUrl ? `<a href="${escapeHtml(openChatUrl)}" class="pf-btn pf-btn-primary pf-btn-lg" id="openChatBtn" target="_blank" rel="noopener noreferrer">메이슨 오픈카톡으로 상담하기</a>` : ''}`;
 }
 
 function renderWorkTabs() {

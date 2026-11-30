@@ -1,5 +1,7 @@
 package com.mason.portfolio;
 
+import com.mason.core.config.AppConfigService;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -7,10 +9,19 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 /**
  * 회원 포트폴리오 화면. 목록/모델러 상세/작품 상세는 비로그인 공개, /portfolio/me/** 는 로그인 필요(SecurityConfig).
- * 데이터는 아직 static/js/portfolio/common.js의 샘플 데이터를 쓰고, 엔티티/API는 다음 단계에서 붙인다.
+ * 화면 데이터는 각 페이지 JS가 /api/portfolio/** 를 호출해 채운다.
  */
 @Controller
 public class PortfolioViewController {
+
+    /** 메이슨 오픈카톡(운영진 상담 창구) 주소. 관리자 설정 화면에서 바꾸면 재배포 없이 반영 */
+    private static final String OPEN_CHAT_URL_CONFIG = "web.kakaotalk.url";
+
+    private final AppConfigService appConfigService;
+
+    public PortfolioViewController(AppConfigService appConfigService) {
+        this.appConfigService = appConfigService;
+    }
 
     @GetMapping("/portfolio")
     public String modelers() {
@@ -20,6 +31,8 @@ public class PortfolioViewController {
     @GetMapping("/portfolio/modelers/{id}")
     public String modelerDetail(@PathVariable Long id, Model model) {
         model.addAttribute("modelerId", id);
+        // 설정이 없으면 null → 상담 버튼을 숨긴다 (findByKey는 예외로 트랜잭션을 오염시킬 수 있어 findValue 사용)
+        model.addAttribute("openChatUrl", appConfigService.findValue(OPEN_CHAT_URL_CONFIG).orElse(null));
         return "portfolio/modeler-detail";
     }
 

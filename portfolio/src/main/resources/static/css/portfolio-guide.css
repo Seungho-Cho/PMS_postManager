@@ -1,0 +1,250 @@
+/* "mmz 링크 복사" 북마클릿 설치 가이드 (작품 등록 화면 전용, MMZ 모달 위에 겹치는 모달). 색은 main.css 토큰 */
+
+.pf-modal-stack { z-index: 110; }
+.pf-guide { max-width: 860px; }
+.pf-guide-header { position: sticky; top: 0; z-index: 1; background: var(--color-surface); }
+.pf-guide-body { gap: 16px; line-height: 1.7; }
+.pf-guide-step {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+}
+.pf-guide-step p, .pf-guide-step h4 { margin: 0; }
+.pf-guide-step h4 { font-size: 16px; }
+.pf-guide-step-head { display: flex; align-items: center; gap: 12px; }
+.pf-guide-step-head h3 { margin: 0; font-size: 18px; }
+.pf-guide-no {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--color-primary);
+    color: #fff;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.pf-accent { color: var(--color-primary); }
+.pf-guide-step kbd {
+    padding: 1px 8px;
+    border: 1px solid var(--color-text-faint);
+    border-bottom-width: 3px;
+    border-radius: 6px;
+    background: var(--color-surface);
+    font-family: inherit;
+    font-weight: 700;
+}
+.pf-note-warn { background: var(--color-warning-soft); border-color: transparent; color: var(--color-text); }
+.pf-note-warn strong { color: var(--color-warning); }
+.pf-note-success { background: var(--color-success-soft); border-color: transparent; color: var(--color-text); }
+.pf-note-success strong:first-child { color: var(--color-success); }
+.pf-btn-accent-ghost {
+    border: 1px solid var(--color-primary);
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    align-self: flex-start;
+    white-space: normal;
+    height: auto;
+    min-height: 44px;
+}
+
+.pf-guide-figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.pf-guide-figure figcaption { font-size: 13px; color: var(--color-text-muted); text-align: center; }
+
+/* 1단계: 브라우저 화면 흉내 (북마크바 위치) */
+.pf-mock { border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; background: var(--color-bg); font-size: 12px; }
+.pf-mock-tabs { height: 30px; display: flex; align-items: flex-end; padding: 0 10px; background: var(--color-border); }
+.pf-mock-tab {
+    height: 24px;
+    padding: 0 14px;
+    border-radius: 8px 8px 0 0;
+    background: var(--color-surface-muted);
+    color: var(--color-text-muted);
+    display: flex;
+    align-items: center;
+}
+.pf-mock-address { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--color-surface-muted); color: var(--color-text-muted); }
+.pf-mock-url { flex: 1; min-width: 0; height: 28px; border-radius: 999px; background: var(--color-surface); display: flex; align-items: center; padding: 0 14px; overflow: hidden; white-space: nowrap; }
+.pf-mock-bookmarks {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 10px;
+    background: var(--color-surface-muted);
+    border-top: 1px solid var(--color-border);
+}
+.pf-mock-bookmarks.is-highlight { outline: 3px solid var(--color-primary); outline-offset: -3px; }
+.pf-mock-chip { padding: 3px 10px; border-radius: 6px; background: var(--color-border); }
+.pf-mock-callout { margin-left: auto; color: var(--color-primary); font-weight: 700; }
+.pf-mock-page { padding: 20px; min-height: 80px; color: var(--color-text-faint); font-size: 13px; }
+
+/* 2단계: 끌어다 놓을 북마클릿 버튼 */
+.pf-guide-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 28px 16px;
+    border: 2px dashed var(--color-text-faint);
+    border-radius: 14px;
+    background: var(--color-surface);
+}
+.pf-bookmarklet {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 56px;
+    padding: 0 28px;
+    border-radius: 999px;
+    background: var(--gradient-accent);
+    color: #fff;
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: grab;
+}
+.pf-bookmarklet:hover { color: #fff; filter: brightness(1.08); }
+.pf-bookmarklet.is-pending { background: var(--color-text-faint); cursor: not-allowed; }
+
+/* 2단계: 4컷 설치 그림 */
+/* 2개씩 2줄 (좁은 화면에서는 1줄에 1개) */
+.pf-guide-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+@media (max-width: 520px) {
+    .pf-guide-panels { grid-template-columns: 1fr; }
+}
+.pf-guide-panel { display: flex; flex-direction: column; gap: 8px; }
+.pf-guide-panel-cap { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.pf-guide-panel-cap > span:first-child {
+    width: 24px;
+    height: 24px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+}
+.pf-mini { position: relative; height: 190px; border: 1px solid var(--color-border); border-radius: 10px; overflow: hidden; background: var(--color-bg); }
+.pf-mini-bar { height: 28px; background: var(--color-surface-muted); }
+.pf-mini-bookmarks {
+    height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    background: var(--color-surface-muted);
+    border-top: 1px solid var(--color-border);
+    font-size: 10px;
+    color: var(--color-text-muted);
+}
+.pf-mini-bookmarks span { padding: 2px 7px; border-radius: 5px; background: var(--color-border); white-space: nowrap; }
+.pf-mini-bookmarks.is-done { outline: 3px solid var(--color-success); outline-offset: -3px; }
+.pf-mini-bookmarks .is-new { background: var(--color-primary); color: #fff; font-weight: 700; }
+.pf-mini-page { position: relative; height: 132px; }
+.pf-mini-btn {
+    position: absolute;
+    left: 50%;
+    top: 78px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+}
+.pf-mini-btn.is-ghost { opacity: 0.35; }
+/* 마우스 화살표 (흰 화살표 + 어두운 테두리) */
+.pf-mini-cursor {
+    position: absolute;
+    left: 58%;
+    top: 88px;
+    width: 18px;
+    height: 22px;
+    background: #fff;
+    clip-path: polygon(0 0, 0 78%, 22% 60%, 40% 95%, 56% 90%, 40% 55%, 78% 55%);
+    filter: drop-shadow(0 0 1px #111) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+.pf-mini-ring {
+    position: absolute;
+    left: calc(58% - 10px);
+    top: 80px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 3px solid var(--color-primary);
+}
+.pf-mini-press {
+    position: absolute;
+    left: calc(58% + 18px);
+    top: 108px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--color-primary);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 900;
+}
+.pf-mini-drag { position: absolute; left: calc(50% - 1px); top: 64px; height: 96px; border-left: 3px dashed var(--color-primary); }
+.pf-mini-drag::before { content: "\25B2"; position: absolute; left: -8px; top: -10px; color: var(--color-primary); font-size: 14px; }
+.pf-mini-drag-btn {
+    position: absolute;
+    left: calc(50% + 8px);
+    top: 60px;
+    white-space: nowrap;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--color-primary);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    opacity: 0.85;
+    box-shadow: var(--shadow-md);
+}
+.pf-mini-done {
+    position: absolute;
+    left: 50%;
+    top: 50px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    color: var(--color-success);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* 끌어다 놓기가 안 될 때 (접이식) */
+.pf-guide-accordion { padding: 0 18px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.pf-guide-accordion > button {
+    width: 100%;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+.pf-guide-accordion > button span { color: var(--color-text-muted); }
+.pf-guide-accordion .pf-steps { margin-bottom: 16px; }
+.pf-guide-accordion .pf-steps div { margin-top: 8px; }
+.pf-btn.is-copied { border-color: var(--color-success); background: var(--color-success-soft); color: var(--color-success); }
+
+.pf-guide-trouble { display: flex; flex-direction: column; gap: 8px; }
+.pf-guide-trouble h3 { margin: 0; font-size: 16px; }
+.pf-guide-trouble ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--color-text-muted); }
+.pf-guide-trouble strong { color: var(--color-text); }

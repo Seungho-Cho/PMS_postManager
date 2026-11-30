@@ -1,24 +1,110 @@
-// 작품 상세: 사진 갤러리(썸네일 선택) + 작품 정보 + 링크 복사 + 같은 모델러의 다른 작품
+// 작품 상세: 사진 캐러셀(이전/다음·세로 썸네일·크게 보기) + 작품 정보 + 링크 복사 + 같은 모델러의 다른 작품
 const page = document.getElementById('page');
 const workId = Number(page.dataset.workId);
 
 const backLink = document.getElementById('backLink');
+const gallery = document.getElementById('gallery');
 const galleryMain = document.getElementById('galleryMain');
+const galleryCount = document.getElementById('galleryCount');
 const galleryThumbs = document.getElementById('galleryThumbs');
+const viewer = document.getElementById('viewer');
+const viewerImage = document.getElementById('viewerImage');
+const viewerCount = document.getElementById('viewerCount');
+const viewerThumbs = document.getElementById('viewerThumbs');
 const workInfo = document.getElementById('workInfo');
 const otherWorksSection = document.getElementById('otherWorksSection');
 const otherWorks = document.getElementById('otherWorks');
 
-let photos = [];
+let photos = []; // { imageUrl, thumbUrl } — 큰 사진은 2048px, 썸네일 목록은 600px 썸네일
 let current = 0;
+let viewerOpener = null;
+
+// 끝에서 처음으로(처음에서 끝으로) 순환
+function go(index) {
+    const n = photos.length;
+    if (!n) return;
+    current = ((index % n) + n) % n;
+    renderGallery();
+}
+
+// 썸네일 목록 안에서만 스크롤 (scrollIntoView는 페이지 전체까지 움직여서 쓰지 않음)
+function keepInView(container, el) {
+    if (!el) return;
+    const c = container.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (r.top < c.top) container.scrollTop -= c.top - r.top;
+    else if (r.bottom > c.bottom) container.scrollTop += r.bottom - c.bottom;
+    if (r.left < c.left) container.scrollLeft -= c.left - r.left;
+    else if (r.right > c.right) container.scrollLeft += r.right - c.right;
+}
 
 function renderGallery() {
-    galleryMain.innerHTML = pfImg(photos[current], `작품 사진 ${current + 1} / ${photos.length}`);
-    galleryThumbs.innerHTML = photos.map((url, i) => `
+    const photo = photos[current];
+    const label = `작품 사진 ${current + 1} / ${photos.length}`;
+    galleryMain.innerHTML = pfImg(photo?.imageUrl, label);
+    galleryCount.textContent = `${current + 1} / ${photos.length}`;
+    galleryThumbs.innerHTML = photos.map((p, i) => `
         <button type="button" class="pf-gallery-thumb" data-index="${i}" aria-pressed="${i === current}" aria-label="${i + 1}번 사진 보기">
-            ${pfImg(url, '')}
+            ${pfImg(p.thumbUrl, '')}
         </button>`).join('');
+    gallery.querySelectorAll('.pf-gallery-nav').forEach((b) => { b.hidden = photos.length < 2; });
+    keepInView(galleryThumbs, galleryThumbs.querySelector('[aria-pressed="true"]'));
+    if (!viewer.hidden) renderViewer();
 }
+
+function renderViewer() {
+    const photo = photos[current];
+    viewerImage.src = photo?.imageUrl || '';
+    viewerImage.alt = `작품 사진 ${current + 1} / ${photos.length}`;
+    viewerCount.textContent = `${current + 1} / ${photos.length}`;
+    viewerThumbs.innerHTML = photos.map((p, i) => `
+        <button type="button" class="pf-viewer-thumb" data-index="${i}" aria-current="${i === current}" aria-label="${i + 1}번 사진 보기">
+            ${pfImg(p.thumbUrl, '')}
+        </button>`).join('');
+    viewer.querySelectorAll('.is-nav').forEach((b) => { b.hidden = photos.length < 2; });
+    keepInView(viewerThumbs, viewerThumbs.querySelector('[aria-current="true"]'));
+}
+
+function openViewer() {
+    if (!photos[current]?.imageUrl) return;
+    viewerOpener = document.activeElement;
+    viewer.hidden = false;
+    document.body.classList.add('pf-modal-open');
+    renderViewer();
+    viewer.focus();
+}
+
+function closeViewer() {
+    viewer.hidden = true;
+    document.body.classList.remove('pf-modal-open');
+    viewerOpener?.focus();
+}
+
+// 키보드: ← → 사진 이동, Esc 크게 보기 닫기
+function onArrowKey(e) {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
+}
+
+gallery.addEventListener('keydown', onArrowKey);
+gallery.addEventListener('click', (e) => {
+    const nav = e.target.closest('.pf-gallery-nav');
+    if (nav) return go(current + Number(nav.dataset.step));
+    const thumb = e.target.closest('[data-index]');
+    if (thumb) return go(Number(thumb.dataset.index));
+    if (e.target.closest('#openViewerBtn') || e.target.closest('#galleryMain')) openViewer();
+});
+viewer.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeViewer();
+    else onArrowKey(e);
+});
+viewer.addEventListener('click', (e) => {
+    const nav = e.target.closest('.is-nav');
+    if (nav) return go(current + Number(nav.dataset.step));
+    const thumb = e.target.closest('[data-index]');
+    if (thumb) return go(Number(thumb.dataset.index));
+    if (e.target.closest('#closeViewerBtn')) closeViewer();
+});
 
 function renderInfo(work, modeler) {
     // 작업 기간·판매 행은 입력된 경우에만 표시
@@ -88,20 +174,13 @@ function renderOtherWorks(list) {
         </a>`).join('');
 }
 
-galleryThumbs.addEventListener('click', (e) => {
-    const thumb = e.target.closest('[data-index]');
-    if (!thumb) return;
-    current = Number(thumb.dataset.index);
-    renderGallery();
-});
-
 PortfolioApi.getWork(workId)
     .then((work) => Promise.all([work, PortfolioApi.getModeler(work.modelerId), PortfolioApi.listWorks(work.modelerId)]))
     .then(([work, modeler, list]) => {
         document.title = `${work.title} · ${modeler.nickname}`;
         backLink.href = `/portfolio/modelers/${modeler.id}`;
         backLink.textContent = `← ${modeler.nickname}의 포트폴리오`;
-        photos = work.photos.length ? work.photos : [null];
+        photos = work.photoItems.length ? work.photoItems : [{ imageUrl: null, thumbUrl: null }];
         current = work.coverIndex || 0; // 첫 화면은 대표 사진
         renderGallery();
         renderInfo(work, modeler);

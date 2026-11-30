@@ -150,17 +150,21 @@ dropzone.addEventListener('drop', (e) => {
 });
 
 // ---------- 모달 공통 ----------
-let modalOpener = null;
+// 모달은 겹칠 수 있다 (MMZ 모달 위 설치 가이드): 연 버튼은 모달마다 따로 기억, 스크롤 잠금은 열린 모달이 없을 때만 해제
+const modalOpeners = new Map();
 function openModal(modal) {
-    modalOpener = document.activeElement;
+    modalOpeners.set(modal, document.activeElement);
     modal.hidden = false;
     document.body.classList.add('pf-modal-open'); // 뒤 페이지 스크롤 잠금
     modal.querySelector('[data-close]').focus();
 }
 function closeModal(modal) {
     modal.hidden = true;
-    document.body.classList.remove('pf-modal-open');
-    modalOpener?.focus(); // 연 버튼으로 포커스 복귀
+    if (!document.querySelector('.preview-modal-backdrop:not([hidden])')) {
+        document.body.classList.remove('pf-modal-open');
+    }
+    modalOpeners.get(modal)?.focus(); // 연 버튼으로 포커스 복귀
+    modalOpeners.delete(modal);
 }
 document.querySelectorAll('.preview-modal-backdrop').forEach((modal) => {
     modal.addEventListener('click', (e) => {
@@ -251,7 +255,6 @@ const mmzModal = document.getElementById('mmzModal');
 const mmzLinks = document.getElementById('mmzLinks');
 const mmzStatus = document.getElementById('mmzStatus');
 const mmzAddBtn = document.getElementById('mmzAddBtn');
-const toggleGuideBtn = document.getElementById('toggleGuideBtn');
 
 function parseMmzLinks() {
     return [...new Set(mmzLinks.value.split(/[\s,]+/).map((t) => t.trim()).filter(Boolean))];
@@ -273,10 +276,54 @@ document.getElementById('openMmzBtn').addEventListener('click', () => {
     openModal(mmzModal);
 });
 mmzLinks.addEventListener('input', updateMmzStatus);
-toggleGuideBtn.addEventListener('click', () => {
-    const guide = document.getElementById('mmzGuide');
-    guide.hidden = !guide.hidden;
-    toggleGuideBtn.setAttribute('aria-expanded', String(!guide.hidden));
+// ---------- "mmz 링크 복사" 설치 가이드 ----------
+const guideModal = document.getElementById('mmzGuideModal');
+const bookmarklet = document.getElementById('mmzBookmarklet');
+const copyBookmarkletBtn = document.getElementById('copyBookmarkletBtn');
+const hasBookmarklet = typeof MMZ_BOOKMARKLET === 'string' && MMZ_BOOKMARKLET.startsWith('javascript:');
+
+document.getElementById('openGuideBtn').addEventListener('click', () => openModal(guideModal));
+
+// 끌어다 놓으면 북마크로 설치되도록 href에 코드를 넣는다. 이 화면에서 클릭하면 실행하지 않고 안내만
+if (hasBookmarklet) {
+    bookmarklet.href = MMZ_BOOKMARKLET;
+} else {
+    bookmarklet.classList.add('is-pending');
+    bookmarklet.lastChild.textContent = ' mmz 링크 복사 (준비 중)';
+}
+bookmarklet.addEventListener('click', (e) => {
+    e.preventDefault();
+    window.alert('이 버튼은 클릭하는 게 아니라, 마우스로 꾹 눌러서 위쪽 북마크바까지 끌어다 놓는 거예요.\n\n'
+        + '설치한 뒤에는 mmz 작품 게시물에서 북마크바의 "mmz 링크 복사"를 누르세요.');
+});
+
+const altToggle = document.getElementById('guideAltToggle');
+altToggle.addEventListener('click', () => {
+    const body = document.getElementById('guideAltBody');
+    body.hidden = !body.hidden;
+    altToggle.setAttribute('aria-expanded', String(!body.hidden));
+    document.getElementById('guideAltSign').textContent = body.hidden ? '＋' : '－';
+});
+
+// 끌어다 놓기가 안 될 때: 설치 코드를 복사해 북마크 주소 칸에 붙여넣게 한다
+copyBookmarkletBtn.disabled = !hasBookmarklet;
+copyBookmarkletBtn.addEventListener('click', async () => {
+    try {
+        await navigator.clipboard.writeText(MMZ_BOOKMARKLET);
+    } catch (e) {
+        const t = document.createElement('textarea'); // 클립보드 API가 막힌 환경 대비
+        t.value = MMZ_BOOKMARKLET;
+        document.body.appendChild(t);
+        t.select();
+        document.execCommand('copy');
+        t.remove();
+    }
+    copyBookmarkletBtn.textContent = '✓ 복사했어요';
+    copyBookmarkletBtn.classList.add('is-copied');
+    setTimeout(() => {
+        copyBookmarkletBtn.textContent = '설치 코드 복사';
+        copyBookmarkletBtn.classList.remove('is-copied');
+    }, 2500);
 });
 mmzAddBtn.addEventListener('click', () => {
     addPhotos(parseMmzLinks().map((url) => ({ source: 'MMZ', url, remoteUrl: url }))); // 서버가 원본을 내려받아 저장

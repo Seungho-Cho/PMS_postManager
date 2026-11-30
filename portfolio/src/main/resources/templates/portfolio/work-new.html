@@ -7,6 +7,7 @@
     <th:block th:replace="~{fragments/layout :: themeInit}"></th:block>
     <link rel="stylesheet" th:href="@{/css/main.css}">
     <link rel="stylesheet" th:href="@{/css/portfolio.css}">
+    <link rel="stylesheet" th:href="@{/css/portfolio-guide.css}">
 </head>
 <body>
 <div class="sticky-top">
@@ -191,17 +192,7 @@
                     <li>북마크바의 <strong>"mmz 링크 복사"</strong>를 누르세요.</li>
                     <li>사진을 고르고 <strong>[N개 링크 복사]</strong> → 여기로 돌아와 아래 칸에 <strong>Ctrl + V</strong></li>
                 </ol>
-                <button type="button" class="pf-btn pf-btn-ghost" id="toggleGuideBtn" aria-expanded="false">북마크바에 버튼이 없나요? 처음 설치 방법 보기</button>
-                <div id="mmzGuide" hidden>
-                    <!-- TODO: 실제 북마클릿(mmz 링크 복사) 스크립트는 2차 작업에서 제공 -->
-                    <ol class="pf-steps">
-                        <li><strong>북마크바 켜기</strong>: 주소칸 아래 줄이 안 보이면 <strong>Ctrl + Shift + B</strong> (맥은 Cmd + Shift + B)</li>
-                        <li><strong>"mmz 링크 복사" 버튼 설치</strong>: 버튼을 마우스로 집어서 북마크바에 내려놓아요. (그냥 클릭하는 게 아니에요!)</li>
-                        <li><strong>사용</strong>: mmz 게시물(mmzone.co.kr/mms_tool/mt_view.php?id=… 모양)에서 버튼 클릭 → 사진 고르고 [N개 링크 복사] → 여기서 Ctrl + V</li>
-                    </ol>
-                    <span class="pf-btn pf-btn-primary" aria-disabled="true">mmz 링크 복사 (준비 중)</span>
-                    <p class="pf-hint">휴대폰에서는 안 돼요. 컴퓨터(크롬·엣지)에서 해 주세요.</p>
-                </div>
+                <button type="button" class="pf-btn pf-btn-accent-ghost" id="openGuideBtn">북마크바에 버튼이 없나요? 처음 설치 방법 보기 (그림 설명)</button>
             </div>
             <label for="mmzLinks" class="pf-label">사진 링크</label>
             <textarea id="mmzLinks" rows="5" class="pf-textarea pf-mono" placeholder="여기를 누르고 Ctrl + V"></textarea>
@@ -214,12 +205,141 @@
     </div>
 </div>
 
+<!-- "mmz 링크 복사" 북마클릿 설치 가이드 (MMZ 모달 위에 한 겹 더) -->
+<div class="preview-modal-backdrop pf-modal-stack" id="mmzGuideModal" hidden>
+    <div class="preview-modal pf-modal pf-guide" role="dialog" aria-modal="true" aria-labelledby="mmzGuideTitle">
+        <div class="preview-modal-header pf-guide-header">
+            <div>
+                <strong id="mmzGuideTitle">"mmz 링크 복사" 버튼 설치하기</strong>
+                <p class="pf-modal-desc">처음 한 번만 하면 돼요 · 컴퓨터(크롬·엣지)에서 해 주세요</p>
+            </div>
+            <button type="button" class="preview-modal-close" data-close aria-label="설치 방법 닫기">✕</button>
+        </div>
+        <div class="preview-modal-body pf-guide-body">
+
+            <section class="pf-guide-step" aria-labelledby="guideStep1">
+                <div class="pf-guide-step-head"><span class="pf-guide-no" aria-hidden="true">1</span><h3 id="guideStep1">북마크바 켜기 <span class="pf-muted">(처음 한 번)</span></h3></div>
+                <p><strong>북마크바</strong>는 인터넷 창 맨 위, <strong>주소 입력칸 바로 아래</strong>에 있는 가로 한 줄이에요. 자주 가는 사이트 버튼을 모아 두는 곳이에요.</p>
+                <figure class="pf-guide-figure">
+                    <div class="pf-mock" aria-hidden="true">
+                        <div class="pf-mock-tabs"><span class="pf-mock-tab">회원 포트폴리오 - 작품 등록</span></div>
+                        <div class="pf-mock-address"><span>←</span><span>→</span><span>⟳</span><span class="pf-mock-url">mmzone.co.kr/mms_tool/mt_view.php?id=…</span><span>⋮</span></div>
+                        <div class="pf-mock-bookmarks is-highlight"><span class="pf-mock-chip">유튜브</span><span class="pf-mock-chip">네이버</span><span class="pf-mock-callout">← 여기가 북마크바</span></div>
+                        <div class="pf-mock-page">페이지 내용</div>
+                    </div>
+                    <figcaption>주소칸 바로 아래 줄이 보이면 이미 켜져 있는 거예요. 이 단계는 건너뛰세요.</figcaption>
+                </figure>
+                <h4>안 보이면 이렇게 켜세요</h4>
+                <ol class="pf-steps">
+                    <li>키보드에서 <kbd>Ctrl</kbd> 키와 <kbd>Shift</kbd> 키를 <strong>누른 채로</strong> <kbd>B</kbd> 키를 한 번 누르세요. (맥은 Cmd + Shift + B)</li>
+                    <li>주소칸 아래에 줄이 하나 생기면 성공이에요.</li>
+                </ol>
+                <p class="pf-note">키보드가 어려우면 크롬 오른쪽 위 <strong>⋮</strong>(점 세 개) → <strong>북마크</strong>(또는 "북마크 및 목록") → <strong>북마크바 표시</strong>를 누르세요.</p>
+                <p class="pf-note pf-note-warn"><strong>!</strong> 한 번 더 누르면 다시 사라져요. 사라졌다면 같은 키를 한 번 더 누르면 돼요.</p>
+            </section>
+
+            <section class="pf-guide-step" aria-labelledby="guideStep2">
+                <div class="pf-guide-step-head"><span class="pf-guide-no" aria-hidden="true">2</span><h3 id="guideStep2">"mmz 링크 복사" 버튼 설치 <span class="pf-muted">(처음 한 번)</span></h3></div>
+                <p>아래 버튼을 <strong>마우스로 집어서</strong> 방금 켠 북마크바에 <strong>내려놓으면</strong> 설치돼요. <strong class="pf-accent">그냥 클릭하는 게 아니에요!</strong></p>
+                <div class="pf-guide-dropzone">
+                    <span class="pf-accent"><strong>↑ 이 버튼을 위쪽 북마크바까지 끌어 올리세요</strong></span>
+                    <!-- href는 JS가 MMZ_BOOKMARKLET 코드로 채운다 (코드가 없으면 '준비 중') -->
+                    <a href="#" class="pf-bookmarklet" id="mmzBookmarklet" draggable="true" title="북마크바로 끌어다 놓으세요">
+                        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+                        mmz 링크 복사
+                    </a>
+                </div>
+                <ol class="pf-steps">
+                    <li>마우스 화살표를 <strong>"mmz 링크 복사"</strong> 버튼 위에 올려요.</li>
+                    <li>마우스 <strong>왼쪽 버튼을 꾹 누른 채로</strong> 손을 떼지 마세요.</li>
+                    <li>누른 채로 마우스를 <strong>위쪽 북마크바까지</strong> 쭉 끌고 올라가요.</li>
+                    <li>북마크바 위에서 <strong>손을 떼면</strong> 끝이에요.</li>
+                </ol>
+                <figure class="pf-guide-figure">
+                    <div class="pf-guide-panels" role="img" aria-label="설치 순서 그림: 1 마우스를 버튼 위에 올린다, 2 왼쪽 버튼을 꾹 누른다, 3 누른 채로 위쪽 북마크바까지 끌어 올린다, 4 북마크바에서 손을 떼면 mmz 링크 복사 버튼이 생긴다">
+                        <div class="pf-guide-panel">
+                            <div class="pf-guide-panel-cap"><span>1</span>마우스를 버튼 <strong>위에</strong> 올려요</div>
+                            <div class="pf-mini" aria-hidden="true">
+                                <div class="pf-mini-bar"></div><div class="pf-mini-bookmarks"><span>유튜브</span><span>네이버</span></div>
+                                <div class="pf-mini-page"><span class="pf-mini-btn">mmz 링크 복사</span><span class="pf-mini-cursor"></span></div>
+                            </div>
+                        </div>
+                        <div class="pf-guide-panel">
+                            <div class="pf-guide-panel-cap"><span>2</span>왼쪽 버튼을 <strong>꾹 누른 채로</strong> 있어요</div>
+                            <div class="pf-mini" aria-hidden="true">
+                                <div class="pf-mini-bar"></div><div class="pf-mini-bookmarks"><span>유튜브</span><span>네이버</span></div>
+                                <div class="pf-mini-page"><span class="pf-mini-btn">mmz 링크 복사</span><span class="pf-mini-ring"></span><span class="pf-mini-press">꾹!</span><span class="pf-mini-cursor"></span></div>
+                            </div>
+                        </div>
+                        <div class="pf-guide-panel">
+                            <div class="pf-guide-panel-cap"><span>3</span>누른 채로 <strong>위쪽 줄까지</strong> 끌어 올려요</div>
+                            <div class="pf-mini" aria-hidden="true">
+                                <div class="pf-mini-bar"></div><div class="pf-mini-bookmarks"><span>유튜브</span><span>네이버</span></div>
+                                <div class="pf-mini-page"><span class="pf-mini-btn is-ghost">mmz 링크 복사</span></div>
+                                <span class="pf-mini-drag"></span><span class="pf-mini-drag-btn">mmz 링크 복사</span>
+                            </div>
+                        </div>
+                        <div class="pf-guide-panel">
+                            <div class="pf-guide-panel-cap"><span>4</span>북마크바에서 <strong>손을 떼면</strong> 완성!</div>
+                            <div class="pf-mini" aria-hidden="true">
+                                <div class="pf-mini-bar"></div><div class="pf-mini-bookmarks is-done"><span>유튜브</span><span>네이버</span><span class="is-new">mmz 링크 복사</span></div>
+                                <div class="pf-mini-page"><span class="pf-mini-done">✓ 설치 완료!</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <figcaption>버튼을 누른 손가락을 <strong>북마크바에 도착할 때까지 떼지 않는 것</strong>이 핵심이에요</figcaption>
+                </figure>
+                <p class="pf-note pf-note-success"><strong>✓</strong> 북마크바에 <strong>"mmz 링크 복사"</strong>가 보이면 설치 완료예요. 다음부터는 이 단계를 하지 않아도 돼요.</p>
+
+                <div class="pf-guide-accordion">
+                    <button type="button" id="guideAltToggle" aria-expanded="false" aria-controls="guideAltBody"><span aria-hidden="true" id="guideAltSign">＋</span>끌어다 놓기가 안 돼요 (다른 설치 방법)</button>
+                    <ol class="pf-steps" id="guideAltBody" hidden>
+                        <li>아래 <strong>[설치 코드 복사]</strong> 버튼을 누르세요. "복사했어요"가 뜨면 돼요.
+                            <div><button type="button" class="pf-btn pf-btn-ghost" id="copyBookmarkletBtn">설치 코드 복사</button></div>
+                        </li>
+                        <li>북마크바의 <strong>빈 곳</strong>(버튼이 없는 곳)에 마우스를 올리고 <strong>오른쪽 버튼</strong>을 누르세요.</li>
+                        <li>나오는 메뉴에서 <strong>"페이지 추가…"</strong>를 누르세요. (엣지는 "즐겨찾기 추가"처럼 비슷한 이름이에요.)</li>
+                        <li><strong>이름</strong> 칸에 "mmz 링크 복사"라고 쓰세요.</li>
+                        <li><strong>URL</strong>(주소) 칸을 누르고, 안에 있는 글자를 모두 지운 다음 Ctrl + V로 붙여넣으세요. javascript:로 시작하는 긴 글자가 들어가면 맞아요.</li>
+                        <li><strong>저장</strong>을 누르면 끝이에요.</li>
+                    </ol>
+                </div>
+            </section>
+
+            <section class="pf-guide-step" aria-labelledby="guideStep3">
+                <div class="pf-guide-step-head"><span class="pf-guide-no" aria-hidden="true">3</span><h3 id="guideStep3">설치했으면 이렇게 쓰세요</h3></div>
+                <ol class="pf-steps">
+                    <li>mmz에 로그인하고 가져올 <strong>내 작품 게시물</strong>을 여세요. (주소가 mmzone.co.kr/mms_tool/mt_view.php?id=… 모양)</li>
+                    <li>북마크바의 <strong>"mmz 링크 복사"</strong>를 <strong>한 번 클릭</strong>하세요. 사진 고르는 창이 떠요.</li>
+                    <li>가져올 사진을 고르고 <strong>[N개 링크 복사]</strong> → 초록 글씨 "복사했어요"가 나오면 성공!</li>
+                    <li>이 화면으로 돌아와 <strong>MMZ에서 가져오기</strong> 칸을 누르고 <strong>Ctrl + V</strong> → <strong>[N장 넣기]</strong></li>
+                </ol>
+            </section>
+
+            <section class="pf-guide-trouble" aria-labelledby="guideTrouble">
+                <h3 id="guideTrouble">안 될 때</h3>
+                <ul>
+                    <li><strong>"mmz 페이지에서 눌러 주세요"</strong>가 떠요 → mmz 작품 게시물을 연 다음 눌러 주세요.</li>
+                    <li><strong>"작품 사진을 찾지 못했어요"</strong>가 떠요 → 게시물을 클릭해서 연 화면에서, 맨 아래까지 내린 뒤 다시 눌러 주세요.</li>
+                    <li><strong>"자동 복사가 막혔어요"</strong>가 떠요 → 창 아래 선택된 칸에서 Ctrl + C를 누르세요.</li>
+                    <li><strong>아무 반응이 없어요</strong> → 북마크를 오른쪽 클릭 → 삭제한 뒤 위 2단계를 다시 해 주세요.</li>
+                    <li><strong>휴대폰</strong>에서는 안 돼요. 컴퓨터에서 해 주세요.</li>
+                </ul>
+            </section>
+        </div>
+        <div class="pf-modal-foot">
+            <button type="button" class="pf-btn pf-btn-ghost" data-close>다 했어요, 붙여넣기로 돌아가기</button>
+        </div>
+    </div>
+</div>
+
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 
 <script th:src="@{/js/csrf.js}"></script>
 <script th:src="@{/js/theme.js}"></script>
 <script th:src="@{/js/nav-dropdown.js}"></script>
 <script th:src="@{/js/portfolio/common.js}"></script>
+<script th:src="@{/js/portfolio/mmz-bookmarklet.js}"></script>
 <script th:src="@{/js/portfolio/work-new.js}"></script>
 </body>
 </html>

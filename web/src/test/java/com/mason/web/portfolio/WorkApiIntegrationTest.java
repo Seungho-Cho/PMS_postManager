@@ -225,6 +225,43 @@ class WorkApiIntegrationTest extends PortfolioIntegrationTestBase {
     }
 
     @Nested
+    class 화면 {
+
+        @Autowired
+        com.mason.core.config.AppConfigService appConfigService;
+
+        @Test
+        void 오픈카톡_주소는_관리자_설정값이_있을_때만_모델러_상세에_실린다() throws Exception {
+            mockMvc.perform(get("/portfolio/modelers/1"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                    .string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("data-open-chat-url"))));
+
+            appConfigService.create("web.kakaotalk.url", "https://pf.kakao.com/_test/chat");
+
+            mockMvc.perform(get("/portfolio/modelers/1"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                    .string(org.hamcrest.Matchers.containsString("data-open-chat-url=\"https://pf.kakao.com/_test/chat\"")));
+        }
+
+        @Test
+        void 작품_등록과_수정_화면이_설치_가이드와_북마클릿_스크립트를_포함해_렌더링된다() throws Exception {
+            for (String url : new String[] {"/portfolio/me/works/new", "/portfolio/me/works/1/edit"}) {
+                mockMvc.perform(get(url).with(loginAs(alice)))
+                    .andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.allOf(
+                            org.hamcrest.Matchers.containsString("id=\"mmzGuideModal\""),
+                            org.hamcrest.Matchers.containsString("/js/portfolio/mmz-bookmarklet.js"))));
+            }
+            mockMvc.perform(get("/js/portfolio/mmz-bookmarklet.js"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                    .string(org.hamcrest.Matchers.containsString("const MMZ_BOOKMARKLET = \"javascript:")));
+        }
+    }
+
+    @Nested
     class 조회 {
 
         @Test

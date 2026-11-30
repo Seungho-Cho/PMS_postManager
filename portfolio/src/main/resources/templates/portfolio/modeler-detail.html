@@ -13,7 +13,7 @@
     <header th:replace="~{fragments/layout :: header(${username}, ${currentDiscordIcon}, ${currentDiscordId})}"></header>
 </div>
 
-<main class="pf-page" id="page" th:data-modeler-id="${modelerId}">
+<main class="pf-page" id="page" th:data-modeler-id="${modelerId}" th:data-open-chat-url="${openChatUrl}">
     <a href="/portfolio" class="pf-back">← 모델러 목록</a>
 
     <div class="pf-two-col">
