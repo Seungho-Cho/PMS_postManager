@@ -28,6 +28,8 @@ public class PhotoUploadListener extends ListenerAdapter {
     private static final Logger log = LoggerFactory.getLogger(PhotoUploadListener.class);
 
     private static final int COLOR_PROCESSING = 0x5865F2;
+    private static final int COLOR_ERROR = 0xED4245;
+    private static final int MAX_PHOTOS = 4;
 
     private final AtomicReference<String> watchChannelId = new AtomicReference<>();
     private final KafkaTemplate<String, Object> kafkaTemplate;
@@ -59,6 +61,17 @@ public class PhotoUploadListener extends ListenerAdapter {
             .map(Attachment::getUrl)
             .toList();
         if (imageUrls.isEmpty()) {
+            return;
+        }
+        if (imageUrls.size() > MAX_PHOTOS) {
+            MessageEmbed limitExceededEmbed = new EmbedBuilder()
+                .setTitle("❌  처리 불가")
+                .setDescription("이미지는 최대 %d장까지만 처리할 수 있어요.".formatted(MAX_PHOTOS))
+                .setColor(COLOR_ERROR)
+                .setFooter("PostManager")
+                .setTimestamp(java.time.Instant.now())
+                .build();
+            event.getMessage().replyEmbeds(limitExceededEmbed).queue();
             return;
         }
 

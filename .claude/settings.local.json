@@ -5,7 +5,8 @@
       "Bash(ping -n 2 192.168.0.5)",
       "Bash(ipconfig)",
       "Bash(docker start *)",
-      "Bash(docker exec *)"
+      "Bash(docker exec *)",
+      "WebSearch"
     ]
   }
 }
