@@ -7,6 +7,7 @@ COPY settings.gradle build.gradle ./
 COPY common/build.gradle common/build.gradle
 COPY core/build.gradle core/build.gradle
 COPY sns/build.gradle sns/build.gradle
+COPY portfolio/build.gradle portfolio/build.gradle
 COPY web/build.gradle web/build.gradle
 COPY discord-bot/build.gradle discord-bot/build.gradle
 COPY common/src common/src

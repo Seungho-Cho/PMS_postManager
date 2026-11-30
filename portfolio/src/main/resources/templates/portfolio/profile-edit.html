@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>모델러 정보 수정 · 회원 포트폴리오</title>
+    <th:block th:replace="~{fragments/layout :: themeInit}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/portfolio.css}">
+</head>
+<body>
+<div class="sticky-top">
+    <header th:replace="~{fragments/layout :: header(${username}, ${currentDiscordIcon}, ${currentDiscordId})}"></header>
+</div>
+
+<main class="pf-page pf-page-narrow">
+    <div class="pf-field">
+        <a href="/portfolio" class="pf-back" id="backLink">← 내 페이지</a>
+        <h1 class="pf-title">모델러 정보 수정</h1>
+        <p class="pf-subtitle">여기서 입력한 내용은 공개 모델러 페이지에 그대로 보여요.</p>
+    </div>
+
+    <form id="profileForm" class="pf-form" novalidate>
+        <section class="pf-panel" aria-labelledby="sec-basic">
+            <h2 id="sec-basic">기본 정보</h2>
+
+            <div class="pf-avatar-edit">
+                <span id="avatarPreview"></span>
+                <div class="pf-field">
+                    <label for="avatarInput" class="pf-btn pf-btn-ghost">사진 올리기</label>
+                    <input id="avatarInput" type="file" accept="image/*" class="pf-file-input">
+                    <span class="pf-hint">JPG·PNG, 정사각형 권장</span>
+                </div>
+            </div>
+
+            <div class="pf-field">
+                <label for="nickname" class="pf-label">모델러 닉네임 <span class="pf-required">*</span></label>
+                <input id="nickname" type="text" class="pf-input" maxlength="30" required>
+            </div>
+
+            <div class="pf-field">
+                <span id="awardLabel" class="pf-label">수상 경력 <span class="pf-optional">(선택) 최근 순으로 적어 주세요</span></span>
+                <div role="group" aria-labelledby="awardLabel" class="pf-field" id="awardList"></div>
+                <button type="button" class="pf-btn pf-btn-dashed" id="addAwardBtn">+ 수상 경력 추가</button>
+            </div>
+
+            <div class="pf-field">
+                <label for="bio" class="pf-label">소개</label>
+                <textarea id="bio" rows="4" maxlength="500" class="pf-textarea" placeholder="주력 장르, 작업 스타일, 경력 등을 적어 주세요."></textarea>
+                <span class="pf-counter" id="bioCounter">0 / 500</span>
+            </div>
+        </section>
+
+        <section class="pf-panel" aria-labelledby="sec-genre">
+            <div class="pf-panel-head">
+                <h2 id="sec-genre">장르</h2>
+                <p class="pf-panel-desc">여러 개 고를 수 있어요. 모델러 목록 필터에 쓰여요.</p>
+            </div>
+            <div class="pf-chips" role="group" aria-labelledby="sec-genre" id="genreChips"></div>
+        </section>
+
+        <section class="pf-panel" aria-labelledby="sec-contact">
+            <div class="pf-panel-head">
+                <h2 id="sec-contact">연락처</h2>
+                <p class="pf-panel-desc">공개에 체크한 항목만 모델러 페이지에 보여요. 체크를 끄면 입력한 내용은 지워져요.</p>
+            </div>
+            <div class="pf-note pf-note-info" role="note">
+                <strong>ⓘ 실제로 연락받을 수 있는 연락처만 공개해 주세요</strong><br>
+                잘 안 보는 계정이나 메일을 공개해 두면 의뢰 문의가 묻혀서 놓치기 쉬워요. 자주 확인하는 것 하나만 공개해도 충분해요.<br>
+                공개할 연락처가 없다면 비워 두셔도 돼요. 문의가 오면 <strong>메이슨 오픈카톡</strong>을 통해 운영진이 연락을 이어 드려요.
+            </div>
+            <div class="pf-field" id="contactList"></div>
+            <span id="discordHint" class="pf-hint">디스코드는 로그인 계정에서 자동으로 불러와요.</span>
+        </section>
+
+        <section class="pf-panel" aria-labelledby="sec-commission">
+            <h2 id="sec-commission">의뢰 설정</h2>
+
+            <fieldset class="pf-fieldset">
+                <legend class="pf-label">의뢰 상태</legend>
+                <div class="pf-options" id="statusOptions"></div>
+            </fieldset>
+
+            <fieldset class="pf-fieldset">
+                <legend class="pf-label">가격 공개 방식</legend>
+                <div class="pf-options">
+                    <label class="pf-option"><input type="radio" name="priceVisible" value="true">작업별 시작가 공개</label>
+                    <label class="pf-option"><input type="radio" name="priceVisible" value="false">비공개 (문의 시 안내)</label>
+                </div>
+            </fieldset>
+
+            <div class="pf-field" id="priceOpenArea">
+                <div class="pf-note" role="note" aria-label="₩ 등급 기준">
+                    <strong>금액 대신 ₩ 등급으로도 표시할 수 있어요</strong>
+                    <div class="pf-grade-table">
+                        <span class="pf-grade">₩</span><span>최저시급 이하</span>
+                        <span class="pf-grade">₩₩</span><span>최저시급 수준</span>
+                        <span class="pf-grade">₩₩₩</span><span>최저시급 + 기술료 포함</span>
+                    </div>
+                </div>
+                <div class="pf-price-edit-row pf-price-edit-head" aria-hidden="true">
+                    <span>작업 유형</span><span>가격 표시</span><span>시작가 (원)</span><span></span>
+                </div>
+                <div class="pf-field" id="priceList"></div>
+                <button type="button" class="pf-btn pf-btn-dashed" id="addPriceBtn">+ 작업 유형 추가</button>
+                <p class="pf-note">모델러 페이지에는 금액이면 <strong>"[금액]원부터"</strong>, 등급이면 <strong>"₩₩"</strong>처럼, 상담이면 <strong>"상담 후 견적"</strong>으로 표시돼요. 아래 안내 문구와 갱신일이 함께 붙어요.<br>"키트 크기·개조 범위·키트 상태에 따라 달라지며, 최종 금액은 상담 후 확정돼요. 키트 구매비는 별도예요."</p>
+            </div>
+            <p class="pf-note" id="priceHiddenArea" hidden>모델러 페이지와 목록에 <strong>"가격 문의"</strong>로 표시돼요.</p>
+
+            <p class="pf-hint">가격은 모델러 본인이 정해요. 프라메이슨은 의뢰 가격을 정하거나 권장하지 않아요.</p>
+        </section>
+
+        <div class="pf-actions">
+            <p class="pf-form-message" id="formMessage" role="status"></p>
+            <span class="pf-actions-buttons">
+                <a href="/portfolio" class="pf-btn pf-btn-ghost pf-btn-lg" id="cancelLink">취소</a>
+                <button type="submit" class="pf-btn pf-btn-primary pf-btn-lg">저장하기</button>
+            </span>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script th:src="@{/js/theme.js}"></script>
+<script th:src="@{/js/nav-dropdown.js}"></script>
+<script th:src="@{/js/portfolio/common.js}"></script>
+<script th:src="@{/js/portfolio/profile-edit.js}"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>작품 · 회원 포트폴리오</title>
+    <th:block th:replace="~{fragments/layout :: themeInit}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/portfolio.css}">
+</head>
+<body>
+<div class="sticky-top">
+    <header th:replace="~{fragments/layout :: header(${username}, ${currentDiscordIcon}, ${currentDiscordId})}"></header>
+</div>
+
+<main class="pf-page">
+    <section class="pf-hero">
+        <h1>작품</h1>
+        <p>모델러들이 올린 작품을 한곳에서 둘러보세요.</p>
+    </section>
+
+    <section class="pf-panel pf-filters" aria-label="검색과 필터">
+        <div class="pf-filter-row">
+            <div class="pf-field pf-field-search">
+                <label for="q" class="pf-label">작품 검색</label>
+                <input id="q" type="search" class="pf-input" placeholder="작품명, 키트명, 모델러 닉네임">
+            </div>
+            <div class="pf-field pf-field-sale">
+                <label for="sale" class="pf-label">판매</label>
+                <select id="sale" class="pf-select">
+                    <option value="ALL">전체</option>
+                    <option value="ON">판매중</option>
+                    <option value="SOLD">판매완료</option>
+                </select>
+            </div>
+            <div class="pf-field pf-field-sort">
+                <label for="sort" class="pf-label">정렬</label>
+                <select id="sort" class="pf-select">
+                    <option value="NEWEST">최신순</option>
+                    <option value="OLDEST">오래된순</option>
+                </select>
+            </div>
+        </div>
+        <div class="pf-chips" role="group" aria-label="장르" id="genreChips"></div>
+    </section>
+
+    <div class="pf-result-bar">
+        <span>작품 <strong id="resultCount">0</strong>개</span>
+    </div>
+
+    <div class="pf-work-grid pf-work-grid-loose" id="workGrid"></div>
+    <p class="pf-empty" id="emptyMessage" hidden>조건에 맞는 작품이 아직 없어요.</p>
+    <button type="button" class="pf-btn pf-btn-ghost pf-btn-lg pf-more-btn" id="moreBtn" hidden>작품 더 보기</button>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script th:src="@{/js/theme.js}"></script>
+<script th:src="@{/js/nav-dropdown.js}"></script>
+<script th:src="@{/js/portfolio/common.js}"></script>
+<script th:src="@{/js/portfolio/works.js}"></script>
+</body>
+</html>

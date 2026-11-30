@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>작품 · 회원 포트폴리오</title>
+    <th:block th:replace="~{fragments/layout :: themeInit}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/portfolio.css}">
+</head>
+<body>
+<div class="sticky-top">
+    <header th:replace="~{fragments/layout :: header(${username}, ${currentDiscordIcon}, ${currentDiscordId})}"></header>
+</div>
+
+<main class="pf-page" id="page" th:data-work-id="${workId}">
+    <a href="/portfolio" class="pf-back" id="backLink">← 모델러 목록</a>
+
+    <div class="pf-two-col">
+        <section class="pf-gallery" aria-label="작품 사진">
+            <div class="pf-gallery-main" id="galleryMain"></div>
+            <div class="pf-gallery-thumbs" id="galleryThumbs"></div>
+        </section>
+
+        <aside class="pf-work-aside" aria-label="작품 정보" id="workInfo"></aside>
+    </div>
+
+    <section class="pf-works-section" aria-label="이 모델러의 다른 작품" id="otherWorksSection" hidden>
+        <h2 class="pf-subheading">이 모델러의 다른 작품</h2>
+        <div class="pf-work-grid pf-work-grid-sm" id="otherWorks"></div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script th:src="@{/js/theme.js}"></script>
+<script th:src="@{/js/nav-dropdown.js}"></script>
+<script th:src="@{/js/portfolio/common.js}"></script>
+<script th:src="@{/js/portfolio/work-detail.js}"></script>
+</body>
+</html>

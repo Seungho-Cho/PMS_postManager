@@ -9,6 +9,8 @@
 
         <div class="navbar-collapse" id="navbarCollapse">
             <nav class="nav-menu">
+                <a href="/portfolio" class="nav-link">모델러</a>
+                <a href="/portfolio/works" class="nav-link">작품</a>
                 <a th:if="${username}" href="/posts" class="nav-link">포스트 관리</a>
                 <div class="nav-dropdown" th:if="${username != null and customMenuItems != null and !customMenuItems.isEmpty()}">
                     <button type="button" class="nav-link nav-dropdown-trigger">바로가기 ▾</button>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>작품 등록 · 회원 포트폴리오</title>
+    <th:block th:replace="~{fragments/layout :: themeInit}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/portfolio.css}">
+</head>
+<body>
+<div class="sticky-top">
+    <header th:replace="~{fragments/layout :: header(${username}, ${currentDiscordIcon}, ${currentDiscordId})}"></header>
+</div>
+
+<main class="pf-page pf-page-narrow">
+    <div class="pf-field">
+        <a href="/portfolio" class="pf-back" id="backLink">← 내 페이지</a>
+        <h1 class="pf-title">작품 등록</h1>
+        <p class="pf-subtitle"><span class="pf-required">*</span> 표시는 필수 항목이에요.</p>
+    </div>
+
+    <form id="workForm" class="pf-form" novalidate>
+        <section class="pf-panel" aria-labelledby="sec-photo">
+            <div class="pf-panel-head">
+                <h2 id="sec-photo">사진 <span class="pf-required">*</span></h2>
+                <p class="pf-panel-desc">최대 30장. 어떤 방법으로 넣어도 아래 목록 하나에 모여요. 사진을 <strong>누르면 대표 사진</strong>, <strong>끌어서 순서</strong>를 바꿔요.</p>
+            </div>
+
+            <label for="photoInput" class="pf-dropzone" id="dropzone">
+                <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                <strong>내 컴퓨터에서 사진 올리기</strong>
+                <span class="pf-hint">여기로 끌어 놓거나 눌러서 고르세요 · JPG·PNG·WEBP, 장당 10MB</span>
+            </label>
+            <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple class="pf-file-input">
+
+            <div class="pf-divider-text">또는 다른 곳에서 가져오기</div>
+
+            <div class="pf-import-btns">
+                <button type="button" class="pf-import-btn is-discord" id="openDiscordBtn">
+                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                    <span><span class="pf-import-title">디스코드에서 가져오기</span><span class="pf-import-desc">#작품-갤러리에 올린 내 글</span></span>
+                </button>
+                <button type="button" class="pf-import-btn" id="openMmzBtn">
+                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                    <span><span class="pf-import-title">MMZ에서 가져오기</span><span class="pf-import-desc">mmz 게시물 사진 링크 붙여넣기</span></span>
+                </button>
+            </div>
+
+            <div id="photoListArea" hidden>
+                <div class="pf-photo-list-head">
+                    <h3>넣은 사진 <span class="pf-muted" id="photoCount">0 / 30</span></h3>
+                    <span class="pf-hint">⠿ 를 잡고 위아래로 끌면 순서가 바뀌어요 · 사진을 누르면 대표 사진</span>
+                </div>
+                <ol class="pf-photo-list" aria-label="넣은 사진 순서" id="photoList"></ol>
+            </div>
+            <p class="pf-photo-empty" id="photoEmpty">아직 넣은 사진이 없어요. 위에서 올리거나 가져와 주세요.</p>
+        </section>
+
+        <section class="pf-panel" aria-labelledby="sec-info">
+            <h2 id="sec-info">작품 정보</h2>
+            <div class="pf-field">
+                <label for="title" class="pf-label">작품명 <span class="pf-required">*</span></label>
+                <input id="title" type="text" class="pf-input" maxlength="100" placeholder="예: RX-78-2 웨더링 버전" required>
+            </div>
+            <div class="pf-field">
+                <span id="genreLabel" class="pf-label">장르 <span class="pf-required">*</span> <span class="pf-optional">여러 개 고를 수 있어요</span></span>
+                <div class="pf-chips" role="group" aria-labelledby="genreLabel" id="genreChips"></div>
+            </div>
+            <div class="pf-grid-2">
+                <div class="pf-field">
+                    <label for="scale" class="pf-label">스케일</label>
+                    <input id="scale" type="text" class="pf-input" placeholder="예: 1/35, 1/144, 논스케일">
+                </div>
+                <div class="pf-field">
+                    <label for="maker" class="pf-label">제조사</label>
+                    <input id="maker" type="text" class="pf-input" list="makerList" placeholder="입력하면 자동완성">
+                    <datalist id="makerList"></datalist>
+                </div>
+                <div class="pf-field">
+                    <label for="kitName" class="pf-label">키트명</label>
+                    <input id="kitName" type="text" class="pf-input" placeholder="제품명 또는 품번">
+                </div>
+                <div class="pf-field">
+                    <label for="completedAt" class="pf-label">완성 연월</label>
+                    <input id="completedAt" type="text" inputmode="numeric" class="pf-input" placeholder="예: 2026.11">
+                </div>
+                <div class="pf-field">
+                    <label for="workPeriod" class="pf-label">작업 기간 <span class="pf-optional">(선택)</span></label>
+                    <input id="workPeriod" type="text" class="pf-input" placeholder="예: 약 3주">
+                </div>
+            </div>
+            <div class="pf-field">
+                <label for="description" class="pf-label">설명</label>
+                <textarea id="description" rows="5" maxlength="2000" class="pf-textarea" placeholder="사용 도료, 기법, 신경 쓴 부분 등을 적어 주세요."></textarea>
+                <span class="pf-counter" id="descCounter">0 / 2000</span>
+            </div>
+        </section>
+
+        <section class="pf-panel" aria-labelledby="sec-pub">
+            <h2 id="sec-pub">공개 및 판매</h2>
+            <fieldset class="pf-fieldset">
+                <legend class="pf-label">공개 범위</legend>
+                <div class="pf-options">
+                    <label class="pf-option"><input type="radio" name="visibility" value="PUBLIC" checked>공개</label>
+                    <label class="pf-option"><input type="radio" name="visibility" value="PRIVATE">비공개</label>
+                </div>
+            </fieldset>
+
+            <div class="pf-field">
+                <span class="pf-label">판매 가격</span>
+                <label class="pf-option is-plain"><input type="checkbox" id="forSale">판매하는 작품이에요</label>
+                <div class="pf-options">
+                    <div class="pf-price-input" id="priceBox">
+                        <input id="salePrice" type="number" min="0" step="1000" class="pf-input" aria-label="판매 가격" placeholder="금액">
+                        <span>원</span>
+                    </div>
+                    <span class="pf-options" role="radiogroup" aria-label="판매 상태" id="saleStateGroup">
+                        <label class="pf-option"><input type="radio" name="saleState" value="ON" checked>판매중</label>
+                        <label class="pf-option"><input type="radio" name="saleState" value="SOLD">판매완료</label>
+                    </span>
+                </div>
+                <label class="pf-option is-plain" id="priceHiddenLabel"><input type="checkbox" id="priceHidden">가격 비공개 <span class="pf-hint">— 목록에 금액 대신 "가격 문의"로 표시돼요</span></label>
+                <span class="pf-hint">판매하는 작품을 체크하지 않으면 작품 목록에 판매 정보가 표시되지 않아요.</span>
+            </div>
+        </section>
+
+        <div class="pf-actions">
+            <p class="pf-form-message" id="formMessage" role="status"></p>
+            <span class="pf-actions-buttons">
+                <a href="/portfolio" class="pf-btn pf-btn-ghost pf-btn-lg" id="cancelLink">취소</a>
+                <button type="submit" class="pf-btn pf-btn-primary pf-btn-lg">등록하기</button>
+            </span>
+        </div>
+    </form>
+</main>
+
+<!-- 디스코드에서 가져오기: 1단계 글 고르기 → 2단계 사진 고르기 -->
+<div class="preview-modal-backdrop" id="discordModal" hidden>
+    <div class="preview-modal pf-modal" role="dialog" aria-modal="true" aria-labelledby="discordModalTitle">
+        <div class="preview-modal-header">
+            <div>
+                <strong id="discordModalTitle">디스코드에서 가져오기</strong>
+                <p class="pf-modal-desc">#작품-갤러리 포럼에서 <strong>내가 쓴 글</strong>만 보여요.</p>
+            </div>
+            <button type="button" class="preview-modal-close" data-close aria-label="닫기">✕</button>
+        </div>
+        <div class="preview-modal-body" id="discordStep1">
+            <div class="pf-search-row">
+                <label for="discordLink" class="pf-sr-only">글 링크로 찾기</label>
+                <input id="discordLink" type="url" class="pf-input" placeholder="글 링크를 붙여넣어도 돼요 (https://discord.com/channels/…)">
+                <button type="button" class="pf-btn pf-btn-ghost" id="discordFindBtn">찾기</button>
+            </div>
+            <div role="listbox" aria-label="내 포럼 글" class="pf-field" id="discordPostList"></div>
+        </div>
+        <div class="preview-modal-body" id="discordStep2" hidden>
+            <button type="button" class="pf-back" id="discordBackBtn">← 글 다시 고르기</button>
+            <div class="pf-side-head"><strong id="discordSelTitle"></strong><span class="pf-hint" id="discordCheckedCount"></span></div>
+            <div class="pf-pick-grid" id="discordPhotoGrid"></div>
+        </div>
+        <div class="pf-modal-foot">
+            <button type="button" class="pf-btn pf-btn-ghost" data-close>취소</button>
+            <button type="button" class="pf-btn pf-btn-primary" id="discordNextBtn">다음: 사진 고르기 →</button>
+            <button type="button" class="pf-btn pf-btn-primary" id="discordAddBtn" hidden></button>
+        </div>
+    </div>
+</div>
+
+<!-- MMZ에서 가져오기: 사진 링크 붙여넣기 -->
+<div class="preview-modal-backdrop" id="mmzModal" hidden>
+    <div class="preview-modal pf-modal" role="dialog" aria-modal="true" aria-labelledby="mmzModalTitle">
+        <div class="preview-modal-header">
+            <div>
+                <strong id="mmzModalTitle">MMZ에서 가져오기</strong>
+                <p class="pf-modal-desc">mmz에서 복사한 사진 링크를 붙여넣으세요.</p>
+            </div>
+            <button type="button" class="preview-modal-close" data-close aria-label="닫기">✕</button>
+        </div>
+        <div class="preview-modal-body">
+            <div class="pf-note">
+                <strong>링크 복사하는 법 (1분)</strong>
+                <ol class="pf-steps">
+                    <li>mmz에 로그인하고 가져올 <strong>내 작품 게시물</strong>을 여세요.</li>
+                    <li>북마크바의 <strong>"mmz 링크 복사"</strong>를 누르세요.</li>
+                    <li>사진을 고르고 <strong>[N개 링크 복사]</strong> → 여기로 돌아와 아래 칸에 <strong>Ctrl + V</strong></li>
+                </ol>
+                <button type="button" class="pf-btn pf-btn-ghost" id="toggleGuideBtn" aria-expanded="false">북마크바에 버튼이 없나요? 처음 설치 방법 보기</button>
+                <div id="mmzGuide" hidden>
+                    <!-- TODO: 실제 북마클릿(mmz 링크 복사) 스크립트는 2차 작업에서 제공 -->
+                    <ol class="pf-steps">
+                        <li><strong>북마크바 켜기</strong>: 주소칸 아래 줄이 안 보이면 <strong>Ctrl + Shift + B</strong> (맥은 Cmd + Shift + B)</li>
+                        <li><strong>"mmz 링크 복사" 버튼 설치</strong>: 버튼을 마우스로 집어서 북마크바에 내려놓아요. (그냥 클릭하는 게 아니에요!)</li>
+                        <li><strong>사용</strong>: mmz 게시물(mmzone.co.kr/mms_tool/mt_view.php?id=… 모양)에서 버튼 클릭 → 사진 고르고 [N개 링크 복사] → 여기서 Ctrl + V</li>
+                    </ol>
+                    <span class="pf-btn pf-btn-primary" aria-disabled="true">mmz 링크 복사 (준비 중)</span>
+                    <p class="pf-hint">휴대폰에서는 안 돼요. 컴퓨터(크롬·엣지)에서 해 주세요.</p>
+                </div>
+            </div>
+            <label for="mmzLinks" class="pf-label">사진 링크</label>
+            <textarea id="mmzLinks" rows="5" class="pf-textarea pf-mono" placeholder="여기를 누르고 Ctrl + V"></textarea>
+            <p class="pf-hint" role="status" id="mmzStatus">복사한 링크를 붙여넣으세요.</p>
+        </div>
+        <div class="pf-modal-foot">
+            <button type="button" class="pf-btn pf-btn-ghost" data-close>취소</button>
+            <button type="button" class="pf-btn pf-btn-primary" id="mmzAddBtn" disabled>사진 넣기</button>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script th:src="@{/js/theme.js}"></script>
+<script th:src="@{/js/nav-dropdown.js}"></script>
+<script th:src="@{/js/portfolio/common.js}"></script>
+<script th:src="@{/js/portfolio/work-new.js}"></script>
+</body>
+</html>

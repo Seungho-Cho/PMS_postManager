@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>모델러 · 회원 포트폴리오</title>
+    <th:block th:replace="~{fragments/layout :: themeInit}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/portfolio.css}">
+</head>
+<body>
+<div class="sticky-top">
+    <header th:replace="~{fragments/layout :: header(${username}, ${currentDiscordIcon}, ${currentDiscordId})}"></header>
+</div>
+
+<main class="pf-page" id="page" th:data-modeler-id="${modelerId}" th:data-logged-in="${username != null}">
+    <a href="/portfolio" class="pf-back">← 모델러 목록</a>
+
+    <!-- 본인 페이지일 때만 표시 -->
+    <div class="pf-owner-bar" role="region" aria-label="내 페이지 관리" id="ownerBar" hidden>
+        <span><strong>내 페이지예요.</strong> 본인으로 로그인했을 때만 보여요.</span>
+        <span class="pf-actions-buttons">
+            <a href="/portfolio/me/edit" class="pf-btn pf-btn-ghost">모델러 정보 수정</a>
+            <a href="/portfolio/me/works/new" class="pf-btn pf-btn-primary">+ 작품 등록</a>
+        </span>
+    </div>
+
+    <div class="pf-two-col">
+        <div class="pf-main-col">
+            <section class="pf-panel" aria-label="모델러 정보" id="profilePanel"></section>
+
+            <section aria-label="작품 포트폴리오" class="pf-works-section">
+                <div class="pf-section-head">
+                    <h2>작품 포트폴리오</h2>
+                    <div class="pf-chips" role="group" aria-label="작품 장르" id="workGenreChips"></div>
+                </div>
+                <div class="pf-work-grid" id="workGrid"></div>
+                <p class="pf-empty" id="workEmpty" hidden>아직 등록한 작품이 없어요.</p>
+            </section>
+        </div>
+
+        <aside class="pf-side-col pf-panel pf-side-panel" aria-label="의뢰 정보" id="commissionPanel"></aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script th:src="@{/js/theme.js}"></script>
+<script th:src="@{/js/nav-dropdown.js}"></script>
+<script th:src="@{/js/portfolio/common.js}"></script>
+<script th:src="@{/js/portfolio/modeler-detail.js}"></script>
+</body>
+</html>

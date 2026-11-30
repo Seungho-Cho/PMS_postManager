@@ -123,6 +123,7 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
   - 기능 모듈이 `com.mason.*` 각자 패키지에 있어서 `scanBasePackages`/`@AutoConfigurationPackage`/`@ConfigurationPropertiesScan`을 `com.mason`으로 넓혀둠
 - **core** (라이브러리, `com.mason.core`): 여러 기능 모듈이 공유하는 공통 도메인 — 설정(`app_configs`, `core.config`), 에러 로그(`app_logs`, `core.log`)
 - **sns** (라이브러리, `com.mason.sns`): SNS 포스팅 기능 — 포스팅(Post/Photo), 사진 수집 Kafka 리스너(`photoupload`), 태그 추천(Groq), Instagram/X 연동, R2, 이미지 리사이징, 예약 발행(`PostScheduler`). 포스트 화면 템플릿(`templates/post/`)/JS(`posts.js`, `post-detail.js`)도 이 모듈이 소유
+- **portfolio** (라이브러리, `com.mason.portfolio`): 회원 포트폴리오 — 모델러 목록(`/portfolio`)/모델러 상세/전체 작품 목록(`/portfolio/works`)/작품 상세(비로그인 공개), 모델러 정보 수정·작품 등록(`/portfolio/me/**`, 로그인 필요). **현재 화면(Thymeleaf + JS)만 구현**, 데이터는 `static/js/portfolio/common.js`의 `PortfolioApi` 샘플(모든 함수가 Promise 반환 → API 생기면 본문만 fetch로 교체), 저장 버튼은 "서버 미연결" 안내. 디스코드 포럼/MMZ 가져오기 모달도 UI만 있음(봇 포럼 조회·mmz 북마클릿은 2차). 색상은 기존 `--color-*` 토큰, 클래스는 `pf-` 접두사(`static/css/portfolio.css`)
 - **discord-bot** (배포 단위): JDA 기반, 상시 WebSocket 연결 유지, 특정 채널 사진 업로드 감지 → 첨부파일 URL을 Kafka로 전달 (R2 업로드는 직접 하지 않음, 자격증명을 들고 있지 않음)
 - **common** (라이브러리): web과 discord-bot이 공유하는 Kafka 이벤트 DTO만 가짐 (도메인 로직 없음)
 - 모듈 의존 방향: `web → sns → core`, `web → core`. 기능 모듈끼리는 서로의 Repository/엔티티에 직접 접근하지 않고, 필요하면 공개 서비스나 `ApplicationEvent`로 통신. 모듈 경계를 넘는 엔티티 참조는 ID로만

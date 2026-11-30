@@ -1,0 +1,18 @@
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+plugins {
+    id 'java-library'
+    id 'io.spring.dependency-management'
+}
+
+dependencyManagement {
+    imports {
+        mavenBom SpringBootPlugin.BOM_COORDINATES
+    }
+}
+
+// 회원 포트폴리오 기능: 모델러 목록/상세, 작품 상세, 모델러 정보 수정, 작품 등록
+// 현재는 화면(Thymeleaf + JS, 샘플 데이터)만 있고 엔티티/API는 다음 단계에서 추가
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+}
