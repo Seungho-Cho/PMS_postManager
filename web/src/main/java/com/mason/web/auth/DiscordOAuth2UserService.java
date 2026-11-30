@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.mason.core.config.AppConfigService;
+import com.mason.core.member.MemberService;
 
 import jakarta.persistence.EntityNotFoundException;
 
@@ -31,11 +32,17 @@ public class DiscordOAuth2UserService implements OAuth2UserService<OAuth2UserReq
     private final DefaultOAuth2UserService delegate = new DefaultOAuth2UserService();
     private final DiscordGuildProperties guildProperties;
     private final AppConfigService appConfigService;
+    private final MemberService memberService;
     private final RestClient restClient = RestClient.create();
 
-    public DiscordOAuth2UserService(DiscordGuildProperties guildProperties, AppConfigService appConfigService) {
+    public DiscordOAuth2UserService(
+        DiscordGuildProperties guildProperties,
+        AppConfigService appConfigService,
+        MemberService memberService
+    ) {
         this.guildProperties = guildProperties;
         this.appConfigService = appConfigService;
+        this.memberService = memberService;
     }
 
     @Override
@@ -51,6 +58,15 @@ public class DiscordOAuth2UserService implements OAuth2UserService<OAuth2UserReq
 
         Map<String, Object> attributes = new HashMap<>(user.getAttributes());
         attributes.put("guildNickname", guildNickname);
+
+        // 회원 생성/갱신 후 memberId를 principal에 실어 둔다 → 컨트롤러는 @AuthenticationPrincipal에서 바로 꺼내 씀
+        Long memberId = memberService.syncOnLogin(
+            (String) attributes.get("id"),
+            (String) attributes.get("username"),
+            guildNickname,
+            (String) attributes.get("avatar")
+        );
+        attributes.put("memberId", memberId);
 
         List<GrantedAuthority> authorities = new ArrayList<>(user.getAuthorities());
         String discordId = (String) attributes.get("id");
