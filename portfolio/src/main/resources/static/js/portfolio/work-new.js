@@ -1,7 +1,6 @@
 // 작품 등록: 사진 목록(업로드/디스코드/MMZ → 한 목록, 순서 끌기·키보드 이동, 대표 지정, 삭제) + 작품 정보 + 공개/판매
 const MAX_PHOTOS = 30;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const MAKERS = ['반다이', '타미야', '하세가와', '아카데미', '드래곤', '트럼페터', '에두아드', '웨이브', '고토부키야'];
 
 const form = document.getElementById('workForm');
 const formMessage = document.getElementById('formMessage');
@@ -299,7 +298,6 @@ genreChips.addEventListener('click', (e) => {
 descInput.addEventListener('input', () => {
     document.getElementById('descCounter').textContent = `${descInput.value.length} / 2000`;
 });
-document.getElementById('makerList').innerHTML = MAKERS.map((m) => `<option value="${m}"></option>`).join('');
 
 // ---------- 판매: 체크 해제 시 가격·상태 비활성화하고 값 비움 ----------
 function renderSale() {
