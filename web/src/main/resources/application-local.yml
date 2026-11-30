@@ -1,5 +1,8 @@
 # 로컬 개발/테스트 (docker-compose.local.yml 또는 IDE에서 SPRING_PROFILES_ACTIVE=local)
 spring:
+  config:
+    # IDE 직접 실행 시 .env.local 값(DISCORD_* 등)을 그대로 사용. 작업 디렉터리=프로젝트 루트 기준, 컨테이너에선 파일이 없어 건너뜀
+    import: optional:file:.env.local[.properties]
   datasource:
     # IDE 직접 실행 시 기본값 (compose에서는 env로 덮어씀)
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:pms}

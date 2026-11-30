@@ -12,10 +12,15 @@ INSERT INTO app_configs (config_key, config_value, updated_at) VALUES
   ('discord.admin-id',          '', now()),
   -- 테스트용 봇 토큰 / 테스트 서버의 사진 감시 채널 ID
   ('discord.bot.token',         '', now()),
-  ('discord.watch-channel-id',  '', now())
-  -- 필요할 때 추가 (테스트용 값만):
-  -- ('r2.endpoint', '', now()), ('r2.bucket', '', now()), ('r2.access-key', '', now()),
-  -- ('r2.secret-key', '', now()), ('r2.public-base-url', '', now()),
+  ('discord.watch-channel-id',  '', now()),
+  -- R2: 사진 수집(Discord 업로드 → Post 생성)에 필수. 없으면 Post 생성 자체가 실패함.
+  --     운영 버킷과 분리된 로컬용 버킷 + 그 버킷 전용 API 토큰 사용 권장
+  ('r2.endpoint',               '', now()),
+  ('r2.bucket',                 '', now()),
+  ('r2.access-key',             '', now()),
+  ('r2.secret-key',             '', now()),
+  ('r2.public-base-url',        '', now())
+  -- 필요할 때 추가 (테스트용 값만, 추가 시 윗줄 끝에 쉼표):
   -- ('groq.api.key', '', now()), ('groq.llm.model', '', now()), ('groq.base.prompt', '', now()),
   -- ('instagram.api.access.token', '', now()),
   -- ('x.api.key', '', now()), ('x.api.key.secret', '', now()),
