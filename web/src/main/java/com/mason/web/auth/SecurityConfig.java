@@ -28,6 +28,7 @@ public class SecurityConfig {
                 .requestMatchers("/menu/**").permitAll()
                 // 포트폴리오 공개 화면 (작성/수정 화면인 /portfolio/me/** 는 아래 authenticated)
                 .requestMatchers("/portfolio", "/portfolio/modelers/**", "/portfolio/works/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/portfolio/modelers/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/configs/**").hasRole("ADMIN")

@@ -14,9 +14,18 @@ spring:
     driver-class-name: org.postgresql.Driver
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+  servlet:
+    multipart:
+      # 프로필/작품 사진 업로드 (서비스에서 장당 10MB 검증, 요청은 여러 장을 고려해 여유)
+      max-file-size: 10MB
+      max-request-size: 50MB
   jpa:
     hibernate:
       ddl-auto: update
+    properties:
+      hibernate:
+        # 목록 조회 시 모델러별 장르·시작가 같은 지연 로딩 컬렉션을 IN 쿼리로 묶어 N+1 방지
+        default_batch_fetch_size: 100
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:

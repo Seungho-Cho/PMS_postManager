@@ -1,6 +1,7 @@
 package com.mason.portfolio.modeler.repository;
 
 import static com.mason.portfolio.modeler.entity.QModeler.modeler;
+import static com.mason.portfolio.modeler.entity.QModelerContact.modelerContact;
 import static com.mason.portfolio.modeler.entity.QModelerPriceItem.modelerPriceItem;
 
 import java.util.List;
@@ -31,7 +32,7 @@ class ModelerQueryRepositoryImpl implements ModelerQueryRepository {
             .selectFrom(modeler)
             .where(
                 modeler.visibility.eq(Visibility.PUBLIC),
-                nicknameContains(condition.keyword()),
+                keywordMatches(condition.keyword()),
                 hasGenre(condition.genre()),
                 offersWorkType(condition.workType()),
                 statusEq(condition.status())
@@ -42,8 +43,19 @@ class ModelerQueryRepositoryImpl implements ModelerQueryRepository {
 
     // where()는 null 조건을 무시하므로, 값이 없으면 null을 돌려 조건에서 빠지게 한다
 
-    private BooleanExpression nicknameContains(String keyword) {
-        return keyword == null || keyword.isBlank() ? null : modeler.nickname.containsIgnoreCase(keyword.trim());
+    /** 닉네임 또는 공개 연락처 값(X·인스타 아이디 등, 앞의 @는 무시)에 검색어 포함 */
+    private BooleanExpression keywordMatches(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return null;
+        }
+        String trimmed = keyword.trim();
+        String handle = trimmed.startsWith("@") ? trimmed.substring(1) : trimmed;
+        return modeler.nickname.containsIgnoreCase(trimmed).or(
+            JPAExpressions.selectOne()
+                .from(modelerContact)
+                .where(modelerContact.modeler.eq(modeler), modelerContact.value.containsIgnoreCase(handle))
+                .exists()
+        );
     }
 
     private BooleanExpression hasGenre(Genre genre) {

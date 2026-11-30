@@ -9,7 +9,6 @@ const modelerGrid = document.getElementById('modelerGrid');
 const resultCount = document.getElementById('resultCount');
 const emptyMessage = document.getElementById('emptyMessage');
 
-let modelers = [];
 let selectedGenre = ALL;
 
 function fillSelect(select, options) {
@@ -41,20 +40,31 @@ function renderCard(m) {
         </a>`;
 }
 
+let requestSeq = 0;
+let keywordTimer = null;
+
+// 필터는 서버(QueryDSL)에서 적용. 응답이 늦게 도착해도 마지막 요청 결과만 반영
 function applyFilters() {
-    const keyword = searchInput.value.trim().toLowerCase();
-    const workType = workTypeSelect.value;
-    const status = statusSelect.value;
-
-    const list = modelers.filter((m) =>
-        (!keyword || m.nickname.toLowerCase().includes(keyword))
-        && (selectedGenre === ALL || m.genres.includes(selectedGenre))
-        && (workType === ALL || m.priceItems.some((p) => p.type === workType))
-        && (status === ALL || m.commissionStatus === status));
-
-    modelerGrid.innerHTML = list.map(renderCard).join('');
-    resultCount.textContent = list.length;
-    emptyMessage.hidden = list.length > 0;
+    const seq = ++requestSeq;
+    PortfolioApi.listModelers({
+        keyword: searchInput.value.trim(),
+        genre: selectedGenre,
+        workType: workTypeSelect.value,
+        status: statusSelect.value,
+    })
+        .then((list) => {
+            if (seq !== requestSeq) return;
+            modelerGrid.innerHTML = list.map(renderCard).join('');
+            resultCount.textContent = list.length;
+            emptyMessage.textContent = '조건에 맞는 모델러가 아직 없어요.';
+            emptyMessage.hidden = list.length > 0;
+        })
+        .catch((err) => {
+            if (seq !== requestSeq) return;
+            modelerGrid.innerHTML = '';
+            emptyMessage.textContent = err.message;
+            emptyMessage.hidden = false;
+        });
 }
 
 genreChips.addEventListener('click', (e) => {
@@ -64,7 +74,11 @@ genreChips.addEventListener('click', (e) => {
     renderGenreChips();
     applyFilters();
 });
-searchInput.addEventListener('input', applyFilters);
+// 검색어는 입력이 멈춘 뒤 한 번만 요청
+searchInput.addEventListener('input', () => {
+    clearTimeout(keywordTimer);
+    keywordTimer = setTimeout(applyFilters, 250);
+});
 workTypeSelect.addEventListener('change', applyFilters);
 statusSelect.addEventListener('change', applyFilters);
 
@@ -79,12 +93,4 @@ pfLoadMe(document.getElementById('page').dataset.loggedIn === 'true').then((me) 
     document.getElementById(me ? 'editProfileBtn' : 'registerProfileBtn').hidden = false;
 });
 
-PortfolioApi.listModelers()
-    .then((list) => {
-        modelers = list;
-        applyFilters();
-    })
-    .catch((err) => {
-        emptyMessage.textContent = err.message;
-        emptyMessage.hidden = false;
-    });
+applyFilters();

@@ -1,5 +1,7 @@
 package com.mason.core.member;
 
+import java.util.Optional;
+
 import com.mason.core.member.entity.Member;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -26,6 +28,10 @@ public class MemberService {
             .orElseGet(() -> createOrFind(discordUserId, discordUsername, guildNickname, avatarHash));
         member.updateOnLogin(discordUsername, guildNickname, avatarHash);
         return memberRepository.save(member).getId();
+    }
+
+    public Optional<Member> findById(Long memberId) {
+        return memberRepository.findById(memberId);
     }
 
     private Member createOrFind(String discordUserId, String discordUsername, String guildNickname, String avatarHash) {

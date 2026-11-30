@@ -198,9 +198,6 @@ const PF_SAMPLE = (() => {
     return { modelers, works, discordPosts };
 })();
 
-// 로그인한 본인의 모델러 ID (샘플). null로 바꾸면 '모델러 정보 미등록' 흐름을 확인할 수 있다
-const PF_SAMPLE_MY_MODELER_ID = 1;
-
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
 // 로그인 상태면 본인 모델러 정보(없으면 null), 비로그인이면 undefined
@@ -233,18 +230,106 @@ const isPublicModeler = (m) => m.visibility === 'PUBLIC';
 const isVisibleWork = (w) => w.visibility === 'PUBLIC'
     && isPublicModeler(PF_SAMPLE.modelers.find((m) => m.id === w.modelerId));
 
+// ---------------------------------------------------------------------------
+// 서버 API ↔ 화면 데이터 변환. API는 enum 코드(GUNPLA), 화면은 라벨(건프라)을 쓴다
+// ---------------------------------------------------------------------------
+const PF_GENRE_CODES = { AFV: 'AFV', AERO: 'Aero', SHIP: 'Ship', AUTO: 'Auto', GUNPLA: '건프라', FIGURE: 'Figure', DIORAMA: '디오라마' };
+const PF_WORK_TYPE_CODES = {
+    BASIC_ASSEMBLY: '기본조립', BASIC_PAINT: '기본도색', FULL_FINISH: '전체완성', DETAIL_UP: '개수 및 디테일업',
+    DIORAMA: '디오라마', PAINT_SERVICE: '도색대행', REPAIR: '수리 및 복원',
+};
+const pfCodeOf = (map, label) => Object.keys(map).find((code) => map[code] === label);
+
+function fromApiModeler(m) {
+    const contacts = {};
+    (m.contacts || []).forEach((c) => { contacts[c.type.toLowerCase()] = c.value || ''; });
+    return {
+        ...m,
+        genres: (m.genres || []).map((g) => PF_GENRE_CODES[g] || g),
+        priceItems: (m.priceItems || []).map((p) => ({ type: PF_WORK_TYPE_CODES[p.workType] || p.workType, mode: p.mode, amount: p.amount })),
+        awards: m.awards || [],
+        contacts,
+        priceUpdatedAt: m.priceUpdatedAt ? m.priceUpdatedAt.replaceAll('-', '.') : null,
+        coverUrls: m.coverUrls || [],
+    };
+}
+
+/**
+ * 정보 수정 화면 상태 → 등록/수정 요청 본문.
+ * contacts: { discord: { on, value }, x: { on, value }, ... } 중 공개(on)인 것만 보낸다
+ */
+function toModelerRequest(form) {
+    const contacts = {};
+    Object.entries(form.contacts).forEach(([key, c]) => {
+        if (c.on) contacts[key.toUpperCase()] = key === 'discord' ? '' : c.value;
+    });
+    return {
+        nickname: form.nickname,
+        bio: form.bio,
+        genres: [...form.genres].map((label) => pfCodeOf(PF_GENRE_CODES, label)),
+        awards: form.awards,
+        contacts,
+        commissionStatus: form.commissionStatus,
+        priceVisible: form.priceVisible,
+        priceItems: form.priceItems.map((p) => ({ workType: pfCodeOf(PF_WORK_TYPE_CODES, p.type), mode: p.mode, amount: p.amount })),
+        visibility: form.visibility,
+    };
+}
+
+// fetch 공통: 실패 시 서버 메시지({message})로 Error, 204면 null
+async function pfFetchJson(url, options = {}) {
+    let res;
+    try {
+        res = await fetch(url, options);
+    } catch (e) {
+        throw new Error('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    }
+    if (res.status === 204) return null;
+    const body = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(body?.message || `요청이 실패했어요. (${res.status})`);
+    return body;
+}
+
 const PortfolioApi = {
-    // 최근 업데이트순, 공개 모델러만. 각 모델러에 대표작 썸네일(최대 3장)용 coverUrls 포함
-    listModelers() {
-        return Promise.resolve(clone(PF_SAMPLE.modelers.filter(isPublicModeler).map((m) => ({
-            ...m,
-            coverUrls: PF_SAMPLE.works.filter((w) => w.modelerId === m.id && isVisibleWork(w)).slice(0, 3).map((w) => w.photos[0]),
-        }))));
+    // 공개 모델러 목록 (서버 QueryDSL 검색, 최근 업데이트순). filters 값은 화면 라벨, '전체'/빈 값은 조건 없음
+    listModelers(filters = {}) {
+        const params = new URLSearchParams();
+        if (filters.keyword) params.set('keyword', filters.keyword);
+        const genre = pfCodeOf(PF_GENRE_CODES, filters.genre);
+        if (genre) params.set('genre', genre);
+        const workType = pfCodeOf(PF_WORK_TYPE_CODES, filters.workType);
+        if (workType) params.set('workType', workType);
+        if (filters.status && PF_COMMISSION_STATUS[filters.status]) params.set('status', filters.status);
+        return pfFetchJson(`/api/portfolio/modelers?${params}`).then((list) => list.map(fromApiModeler));
     },
     getModeler(id) {
-        const m = PF_SAMPLE.modelers.find((x) => x.id === Number(id));
-        return m ? Promise.resolve(clone(m)) : Promise.reject(new Error('모델러를 찾을 수 없어요.'));
+        return pfFetchJson(`/api/portfolio/modelers/${encodeURIComponent(id)}`).then(fromApiModeler);
     },
+    // 로그인한 본인의 모델러 정보. 아직 등록 전이면 null
+    getMyProfile() {
+        return pfFetchJson('/api/portfolio/me/modeler').then((m) => (m ? fromApiModeler(m) : null));
+    },
+    // 등록(isNew) 또는 수정. 저장된 모델러를 돌려준다
+    saveMyProfile(form, isNew) {
+        return pfFetchJson('/api/portfolio/me/modeler', {
+            method: isNew ? 'POST' : 'PUT',
+            headers: { 'Content-Type': 'application/json', ...csrfHeader() },
+            body: JSON.stringify(toModelerRequest(form)),
+        }).then(fromApiModeler);
+    },
+
+    // 프로필 사진 변경 (모델러 정보 등록 후에만 가능). 서버가 400x400 정사각형으로 잘라 저장
+    uploadMyAvatar(file) {
+        const body = new FormData();
+        body.append('file', file);
+        return pfFetchJson('/api/portfolio/me/modeler/avatar', {
+            method: 'POST',
+            headers: { ...csrfHeader() }, // Content-Type은 브라우저가 multipart 경계값과 함께 채움
+            body,
+        }).then(fromApiModeler);
+    },
+
+    // ---- 아래는 작품 기능 구현 전까지 샘플 데이터 ----
     listWorks(modelerId) {
         return Promise.resolve(clone(PF_SAMPLE.works.filter((w) => w.modelerId === Number(modelerId) && isVisibleWork(w))));
     },
@@ -258,10 +343,6 @@ const PortfolioApi = {
     getWork(id) {
         const w = PF_SAMPLE.works.find((x) => x.id === Number(id));
         return w ? Promise.resolve(clone(w)) : Promise.reject(new Error('작품을 찾을 수 없어요.'));
-    },
-    // 로그인한 본인의 모델러 정보. 아직 등록 전이면 null
-    getMyProfile() {
-        return PF_SAMPLE_MY_MODELER_ID === null ? Promise.resolve(null) : this.getModeler(PF_SAMPLE_MY_MODELER_ID);
     },
     // #작품-갤러리 포럼에서 내가 쓴 글 (봇 연동 전 샘플)
     listMyDiscordPosts() {

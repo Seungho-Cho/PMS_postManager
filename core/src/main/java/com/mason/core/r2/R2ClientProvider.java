@@ -1,4 +1,4 @@
-package com.mason.sns.r2;
+package com.mason.core.r2;
 
 import com.mason.core.config.AppConfigService;
 
@@ -20,6 +20,13 @@ public class R2ClientProvider {
 
     public R2ClientProvider(AppConfigService appConfigService) {
         this.appConfigService = appConfigService;
+    }
+
+    /**
+     * 객체 키 → 공개 URL 변환용 기준 주소. 목록처럼 여러 건을 변환할 때는 한 번만 읽어서 쓴다 (매번 설정 조회 방지).
+     */
+    public String publicBaseUrl() {
+        return appConfigService.findByKey(PUBLIC_BASE_URL_KEY).getValue();
     }
 
     public R2Client getClient() {

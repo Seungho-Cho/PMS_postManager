@@ -17,6 +17,7 @@ const addPriceBtn = document.getElementById('addPriceBtn');
 
 const state = {
     avatarUrl: null,
+    avatarFile: null,   // 새로 고른 프로필 사진 (저장 시 정보 저장 후 업로드)
     awards: [],
     genres: new Set(),
     contacts: {},       // key -> { on, value }
@@ -37,8 +38,14 @@ function updateBioCounter() {
 avatarInput.addEventListener('change', () => {
     const file = avatarInput.files[0];
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+        showMessage('사진은 10MB까지 올릴 수 있어요.', 'error');
+        avatarInput.value = '';
+        return;
+    }
     if (state.avatarUrl?.startsWith('blob:')) URL.revokeObjectURL(state.avatarUrl);
-    state.avatarUrl = URL.createObjectURL(file); // 미리보기만 (업로드는 백엔드 연결 후)
+    state.avatarUrl = URL.createObjectURL(file); // 미리보기 (업로드는 저장할 때)
+    state.avatarFile = file;
     renderAvatar();
 });
 bioInput.addEventListener('input', updateBioCounter);
@@ -180,6 +187,8 @@ function showMessage(text, type) {
     formMessage.className = `pf-form-message is-${type}`;
 }
 
+let isNew = false; // 등록 전이면 POST, 등록 후면 PUT
+
 form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!nicknameInput.value.trim()) {
@@ -187,7 +196,30 @@ form.addEventListener('submit', (e) => {
         nicknameInput.focus();
         return;
     }
-    PortfolioApi.notConnected().catch((err) => showMessage(err.message, 'info'));
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    showMessage('저장하는 중이에요…', 'info');
+    PortfolioApi.saveMyProfile({
+        nickname: nicknameInput.value.trim(),
+        bio: bioInput.value,
+        genres: state.genres,
+        awards: state.awards,
+        contacts: state.contacts,
+        commissionStatus: state.commissionStatus,
+        priceVisible: state.priceVisible,
+        priceItems: state.priceItems,
+        visibility: form.querySelector('input[name="visibility"]:checked').value,
+    }, isNew)
+        // 사진은 모델러 정보가 있어야 올릴 수 있으므로 정보 저장 후 업로드
+        .then((saved) => {
+            isNew = false; // 정보는 저장됨 → 사진 업로드가 실패해 다시 저장해도 등록(POST)이 아니라 수정(PUT)
+            return state.avatarFile ? PortfolioApi.uploadMyAvatar(state.avatarFile) : saved;
+        })
+        .then((saved) => { location.href = `/portfolio/modelers/${saved.id}`; })
+        .catch((err) => {
+            showMessage(err.message, 'error');
+            submitBtn.disabled = false;
+        });
 });
 
 // ---------- 초기 로드 ----------
@@ -215,6 +247,7 @@ PortfolioApi.getMyProfile()
             document.getElementById('backLink').href = `/portfolio/modelers/${me.id}`;
             document.getElementById('cancelLink').href = `/portfolio/modelers/${me.id}`;
         } else {
+            isNew = true;
             applyRegisterMode();
         }
         nicknameInput.value = me.nickname;
