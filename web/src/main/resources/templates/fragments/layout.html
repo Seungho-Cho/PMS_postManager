@@ -3,7 +3,13 @@
 <body>
 <header th:fragment="header(username, currentDiscordIcon, currentDiscordId)" class="navbar">
     <div class="navbar-inner">
-        <a href="/" class="logo">PostManager</a>
+        <a href="/" class="logo" aria-label="PLAMASON 홈">
+            <img class="logo-mark" th:src="@{/images/plamason_icon_white_400x400.jpg}" alt="">
+            <span class="logo-text">
+                <span class="logo-name">PLAMASON</span>
+                <span class="logo-sub">프라모델 동호회</span>
+            </span>
+        </a>
 
         <button type="button" id="navToggleBtn" class="icon-btn nav-toggle-btn" aria-label="메뉴 열기" aria-expanded="false">☰</button>
 
@@ -47,18 +53,24 @@
     </div>
 </header>
 
-<script th:fragment="themeInit">
+<!-- 모든 페이지 <head> 공통: 파비콘 + 테마 초기화(FOUC 방지). 이름은 기존 호출부(13개 화면) 호환을 위해 themeInit 유지 -->
+<th:block th:fragment="themeInit">
+<link rel="icon" type="image/jpeg" th:href="@{/images/plamason_icon_white_400x400.jpg}">
+<link rel="apple-touch-icon" th:href="@{/images/plamason_icon_white_400x400.jpg}">
+<script>
 (function () {
     var stored = localStorage.getItem('theme');
     var theme = stored || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     document.documentElement.setAttribute('data-theme', theme);
 })();
 </script>
+</th:block>
 
 <footer th:fragment="footer" class="site-footer">
-    <span>&copy; 2026 PostManager</span>
-    <span class="footer-sep">·</span>
-    <b>Seungho Cho</b>, Plamason. All rights reserved.
+    <div class="site-footer-inner">
+        <span class="footer-brand"><strong>PLAMASON</strong></span>
+        <span class="footer-credit">&copy; 2026 Seungho Cho. All rights reserved.</span>
+    </div>
 </footer>
 </body>
 </html>

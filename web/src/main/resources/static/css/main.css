@@ -153,16 +153,30 @@ h1, h2, h3 {
     display: none;
 }
 
+/* 로고: P 마크 + PLAMASON + 부제 (디자인 시안 헤더) */
 .logo {
-    font-weight: 800;
-    font-size: 19px;
-    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
     text-decoration: none;
-    background: var(--gradient-accent);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--color-text);
+    flex: none;
 }
+/* 프라메이슨 아이콘(흰 배경 JPG): 다크 모드에선 밝은 사각형이 그대로 마크가 되고, 라이트 모드에선 테두리로 경계 표시 */
+.logo-mark {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    box-sizing: border-box;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background: #fff;
+    object-fit: contain;
+    display: block;
+}
+.logo-text { display: flex; flex-direction: column; line-height: 1.2; }
+.logo-name { font-weight: 900; font-size: 18px; letter-spacing: 0.04em; }
+.logo-sub { font-size: 12px; color: var(--color-text-muted); }
 
 .nav-menu {
     display: flex;
@@ -432,41 +446,10 @@ h1, h2, h3 {
     box-shadow: 0 0 0 1px var(--color-border);
 }
 
-/* ---------- Hero ---------- */
+/* ---------- 메인(포털 홈): 구성 미정이라 비워 둠, 푸터가 바닥에 붙도록 남는 높이를 채움 ---------- */
 
-.hero {
-    padding: clamp(56px, 10vw, 120px) 24px;
-    text-align: center;
-    background: radial-gradient(circle at 50% 0%, var(--color-primary-soft) 0%, var(--color-bg) 60%);
-}
-
-.hero-inner {
-    max-width: 720px;
-    margin: 0 auto;
-}
-
-.hero-badge {
-    display: inline-block;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: var(--color-primary-soft);
-    color: var(--color-primary);
-    font-size: 13px;
-    font-weight: 700;
-    margin-bottom: 20px;
-}
-
-.hero h1 {
-    font-size: clamp(28px, 4vw, 42px);
-    line-height: 1.25;
-    letter-spacing: -0.02em;
-    margin: 0 0 16px;
-}
-
-.hero p {
-    color: var(--color-text-muted);
-    font-size: clamp(15px, 1.6vw, 17px);
-    margin: 0 0 32px;
+.home-placeholder {
+    flex: 1;
 }
 
 /* ---------- Post preview modal ---------- */
@@ -889,12 +872,30 @@ h1, h2, h3 {
     border-bottom-color: #b7e4c7;
 }
 
+/* 푸터: 왼쪽 브랜드 / 오른쪽 저작권 (좁은 화면에선 가운데 두 줄). 작은 글씨라 faint 대신 muted로 대비 확보 */
 .site-footer {
-    padding: 24px;
-    text-align: center;
-    color: var(--color-text-faint);
-    font-size: 13px;
     border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 13px;
+}
+
+.site-footer-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 24px;
+}
+
+.footer-brand strong {
+    color: var(--color-text);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    margin-right: 6px;
 }
 
 .site-footer a {
@@ -907,8 +908,11 @@ h1, h2, h3 {
     color: var(--color-primary);
 }
 
-.footer-sep {
-    margin: 0 6px;
+@media (max-width: 600px) {
+    .site-footer-inner {
+        flex-direction: column;
+        text-align: center;
+    }
 }
 
 /* ---------- Admin / config grid ---------- */
@@ -1548,9 +1552,8 @@ a.platform-link:hover {
         padding: 10px 16px;
     }
 
-    .logo {
-        font-size: 16px;
-    }
+    .logo-mark { width: 32px; height: 32px; }
+    .logo-name { font-size: 16px; }
 
     .nav-toggle-btn {
         display: inline-flex;

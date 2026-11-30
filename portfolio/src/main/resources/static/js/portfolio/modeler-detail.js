@@ -91,7 +91,7 @@ function renderCommission(m) {
         <div class="pf-side-head"><h2>의뢰 정보</h2>${pfStatus(m.commissionStatus)}</div>
         ${renderPrices(m)}
         ${renderContacts(m)}
-        ${openChatUrl ? `<a href="${escapeHtml(openChatUrl)}" class="pf-btn pf-btn-primary pf-btn-lg" id="openChatBtn" target="_blank" rel="noopener noreferrer">메이슨 오픈카톡으로 상담하기</a>` : ''}`;
+        ${openChatUrl ? `<a href="${escapeHtml(openChatUrl)}" class="pf-btn pf-btn-primary pf-btn-lg" id="openChatBtn" target="_blank" rel="noopener noreferrer">오픈카톡으로 상담하기</a>` : ''}`;
 }
 
 function renderWorkTabs() {

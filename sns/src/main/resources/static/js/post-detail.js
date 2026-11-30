@@ -181,7 +181,7 @@ function renderXPreview(formattedCaption) {
             <div class="x-preview-header">
                 <div class="x-preview-avatar"></div>
                 <div class="x-preview-meta">
-                    <strong>PostManager</strong>
+                    <strong>Plamason</strong>
                     <span class="x-preview-handle">@team_plamason</span>
                 </div>
             </div>
