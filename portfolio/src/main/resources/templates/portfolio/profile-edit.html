@@ -13,10 +13,10 @@
     <header th:replace="~{fragments/layout :: header(${username}, ${currentDiscordIcon}, ${currentDiscordId})}"></header>
 </div>
 
-<main class="pf-page pf-page-narrow">
+<main class="pf-page pf-page-narrow" id="page" th:data-discord-nickname="${username}">
     <div class="pf-field">
         <a href="/portfolio" class="pf-back" id="backLink">← 내 페이지</a>
-        <h1 class="pf-title">모델러 정보 수정</h1>
+        <h1 class="pf-title" id="pageTitle">모델러 정보 수정</h1>
         <p class="pf-subtitle">여기서 입력한 내용은 공개 모델러 페이지에 그대로 보여요.</p>
     </div>
 
@@ -110,11 +110,28 @@
             <p class="pf-hint">가격은 모델러 본인이 정해요. 프라메이슨은 의뢰 가격을 정하거나 권장하지 않아요.</p>
         </section>
 
+        <section class="pf-panel" aria-labelledby="sec-vis">
+            <div class="pf-panel-head">
+                <h2 id="sec-vis">페이지 공개</h2>
+                <p class="pf-panel-desc">비공개로 해도 내 정보와 작품은 지워지지 않아요. 언제든 다시 공개할 수 있어요.</p>
+            </div>
+            <div class="pf-choice-cards" role="radiogroup" aria-labelledby="sec-vis">
+                <label class="pf-choice-card">
+                    <input type="radio" name="visibility" value="PUBLIC">
+                    <span class="pf-choice-text"><span class="pf-choice-title">공개</span><span class="pf-choice-desc">모델러 목록과 전체 작품 목록에 보여요.</span></span>
+                </label>
+                <label class="pf-choice-card">
+                    <input type="radio" name="visibility" value="PRIVATE">
+                    <span class="pf-choice-text"><span class="pf-choice-title">비공개</span><span class="pf-choice-desc">나만 볼 수 있어요. 목록·검색에서 빠지고, 내 작품도 전체 작품 목록에 나오지 않아요.</span></span>
+                </label>
+            </div>
+        </section>
+
         <div class="pf-actions">
             <p class="pf-form-message" id="formMessage" role="status"></p>
             <span class="pf-actions-buttons">
                 <a href="/portfolio" class="pf-btn pf-btn-ghost pf-btn-lg" id="cancelLink">취소</a>
-                <button type="submit" class="pf-btn pf-btn-primary pf-btn-lg">저장하기</button>
+                <button type="submit" class="pf-btn pf-btn-primary pf-btn-lg" id="submitBtn">저장하기</button>
             </span>
         </div>
     </form>

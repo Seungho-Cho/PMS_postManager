@@ -16,6 +16,14 @@
 .pf-page-narrow { max-width: 880px; gap: 24px; }
 
 .pf-hero { display: flex; flex-direction: column; gap: 10px; }
+/* 제목 + 오른쪽 액션 버튼 (로그인 시 '내 정보 수정/등록', '작품 등록') */
+.pf-hero-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.pf-hero-row .pf-hero { min-width: 0; }
+.pf-btn-pill { border-radius: 999px; padding: 0 18px; flex: none; }
+.pf-dialog { max-width: 400px; padding: 28px; gap: 12px; }
+.pf-dialog h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.pf-dialog p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--color-text-muted); }
+.pf-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .pf-hero h1, .pf-title { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; }
 .pf-hero h1 { font-size: 40px; }
 .pf-hero p, .pf-subtitle { margin: 0; font-size: 15px; color: var(--color-text-muted); }
@@ -89,6 +97,26 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
 .pf-option.is-plain { border: 0; padding: 0; }
 .pf-option.is-disabled { opacity: 0.45; cursor: default; }
 .pf-options { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* 설명이 붙은 카드형 라디오 (페이지/작품 공개 여부). 선택된 카드는 테두리·배경 강조 */
+.pf-choice-cards { display: flex; flex-wrap: wrap; gap: 10px; }
+.pf-choice-card {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    flex: 1 1 260px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-surface);
+    cursor: pointer;
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+.pf-choice-card:has(input:checked) { border-color: var(--color-text); background: var(--color-surface-muted); }
+.pf-choice-card input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--color-primary); }
+.pf-choice-text { display: flex; flex-direction: column; gap: 2px; }
+.pf-choice-title { font-size: 15px; font-weight: 700; }
+.pf-choice-desc { font-size: 13px; line-height: 1.5; color: var(--color-text-muted); }
 .pf-fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; }
 .pf-fieldset legend { padding: 0; margin-bottom: 8px; }
 
@@ -256,20 +284,6 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
 .pf-empty { margin: 0; padding: 48px 0; text-align: center; color: var(--color-text-muted); }
 
 /* ---------- 모델러 상세 ---------- */
-.pf-owner-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 16px;
-    background: var(--color-primary-soft);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    font-size: 14px;
-    color: var(--color-text-muted);
-}
-.pf-owner-bar strong { color: var(--color-text); }
 .pf-two-col { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .pf-main-col { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 32px; }
 .pf-side-col { flex: 1 1 320px; min-width: 0; }

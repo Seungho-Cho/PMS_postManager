@@ -118,7 +118,7 @@ const PF_SAMPLE = (() => {
     const modelers = [
         {
             id: 1, nickname: '모델러명 1', avatarUrl: null, genres: ['건프라', '디오라마'],
-            commissionStatus: 'OPEN', priceVisible: true, priceUpdatedAt: '2026.11.20',
+            visibility: 'PUBLIC', commissionStatus: 'OPEN', priceVisible: true, priceUpdatedAt: '2026.11.20',
             priceItems: [
                 { type: '기본도색', mode: 'AMOUNT', amount: 50000 },
                 { type: '전체완성', mode: 'W2', amount: null },
@@ -134,7 +134,7 @@ const PF_SAMPLE = (() => {
         },
         {
             id: 2, nickname: '모델러명 2', avatarUrl: null, genres: ['AFV', '디오라마'],
-            commissionStatus: 'OPEN', priceVisible: true, priceUpdatedAt: '2026.11.02',
+            visibility: 'PUBLIC', commissionStatus: 'OPEN', priceVisible: true, priceUpdatedAt: '2026.11.02',
             priceItems: [
                 { type: '전체완성', mode: 'W2', amount: null },
                 { type: '디오라마', mode: 'QUOTE', amount: null },
@@ -144,24 +144,24 @@ const PF_SAMPLE = (() => {
         },
         {
             id: 3, nickname: '모델러명 3', avatarUrl: null, genres: ['Figure'],
-            commissionStatus: 'PAUSED', priceVisible: false, priceUpdatedAt: '2026.10.15',
+            visibility: 'PUBLIC', commissionStatus: 'PAUSED', priceVisible: false, priceUpdatedAt: '2026.10.15',
             priceItems: [{ type: '도색대행', mode: 'AMOUNT', amount: 40000 }, { type: '전체완성', mode: 'W2', amount: null }],
             bio: '[모델러 소개 문구]', awards: [], contacts: { discord: '[디스코드 ID]', instagram: '@[아이디]' },
         },
         {
             id: 4, nickname: '모델러명 4', avatarUrl: null, genres: ['건프라', 'Auto'],
-            commissionStatus: 'OPEN', priceVisible: true, priceUpdatedAt: '2026.11.11',
+            visibility: 'PUBLIC', commissionStatus: 'OPEN', priceVisible: true, priceUpdatedAt: '2026.11.11',
             priceItems: [{ type: '기본조립', mode: 'W1', amount: null }, { type: '기본도색', mode: 'AMOUNT', amount: 30000 }, { type: '수리 및 복원', mode: 'QUOTE', amount: null }],
             bio: '[모델러 소개 문구]', awards: [], contacts: { discord: '[디스코드 ID]', x: '@[아이디]' },
         },
         {
             id: 5, nickname: '모델러명 5', avatarUrl: null, genres: ['Ship', 'Aero'],
-            commissionStatus: 'CLOSED', priceVisible: false, priceUpdatedAt: null,
+            visibility: 'PUBLIC', commissionStatus: 'CLOSED', priceVisible: false, priceUpdatedAt: null,
             priceItems: [], bio: '[모델러 소개 문구]', awards: [], contacts: { discord: '[디스코드 ID]' },
         },
         {
             id: 6, nickname: '모델러명 6', avatarUrl: null, genres: ['건프라'],
-            commissionStatus: 'OPEN', priceVisible: true, priceUpdatedAt: '2026.11.25',
+            visibility: 'PUBLIC', commissionStatus: 'OPEN', priceVisible: true, priceUpdatedAt: '2026.11.25',
             priceItems: [{ type: '디오라마', mode: 'QUOTE', amount: null }],
             bio: '[모델러 소개 문구]', awards: [], contacts: { discord: '[디스코드 ID]', email: '[이메일]' },
         },
@@ -183,6 +183,7 @@ const PF_SAMPLE = (() => {
                 description: '[작품 설명 — 사용 도료, 기법, 작업 기간 등]',
                 photos: [null, null, null, null, null], // 사진 URL (샘플은 '이미지 없음' 자리표시)
                 sale: sales[k], price: k % 3 === 0 ? 150000 : null, priceHidden: false,
+                visibility: workId === 2 ? 'PRIVATE' : 'PUBLIC', // 비공개 작품 예시 (목록에서 빠지는지 확인용)
             });
             workId++;
         }
@@ -197,14 +198,47 @@ const PF_SAMPLE = (() => {
     return { modelers, works, discordPosts };
 })();
 
+// 로그인한 본인의 모델러 ID (샘플). null로 바꾸면 '모델러 정보 미등록' 흐름을 확인할 수 있다
+const PF_SAMPLE_MY_MODELER_ID = 1;
+
 const clone = (v) => JSON.parse(JSON.stringify(v));
 
+// 로그인 상태면 본인 모델러 정보(없으면 null), 비로그인이면 undefined
+function pfLoadMe(loggedIn) {
+    return loggedIn ? PortfolioApi.getMyProfile() : Promise.resolve(undefined);
+}
+
+// 공통 대화상자 열기/닫기 (preview-modal 재사용): 배경 클릭·Esc·[data-close]로 닫힘, 닫으면 연 버튼으로 포커스 복귀
+function pfOpenDialog(dialog) {
+    const opener = document.activeElement;
+    const close = () => {
+        dialog.hidden = true;
+        document.body.classList.remove('pf-modal-open');
+        dialog.removeEventListener('click', onClick);
+        dialog.removeEventListener('keydown', onKey);
+        opener?.focus();
+    };
+    const onClick = (e) => { if (e.target === dialog || e.target.closest('[data-close]')) close(); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    dialog.addEventListener('click', onClick);
+    dialog.addEventListener('keydown', onKey);
+    dialog.hidden = false;
+    document.body.classList.add('pf-modal-open');
+    (dialog.querySelector('[data-autofocus]') || dialog.querySelector('[data-close]'))?.focus();
+}
+
+// 공개 규칙: 모델러 페이지가 비공개면 그 모델러의 작품도 모두 안 보임, 작품은 각자 공개/비공개.
+// TODO(백엔드): 본인에게는 자기 비공개 페이지·작품도 보여야 함 → 서버가 로그인 memberId 기준으로 판단
+const isPublicModeler = (m) => m.visibility === 'PUBLIC';
+const isVisibleWork = (w) => w.visibility === 'PUBLIC'
+    && isPublicModeler(PF_SAMPLE.modelers.find((m) => m.id === w.modelerId));
+
 const PortfolioApi = {
-    // 최근 업데이트순. 각 모델러에 대표작 썸네일(최대 3장)용 coverUrls 포함
+    // 최근 업데이트순, 공개 모델러만. 각 모델러에 대표작 썸네일(최대 3장)용 coverUrls 포함
     listModelers() {
-        return Promise.resolve(clone(PF_SAMPLE.modelers.map((m) => ({
+        return Promise.resolve(clone(PF_SAMPLE.modelers.filter(isPublicModeler).map((m) => ({
             ...m,
-            coverUrls: PF_SAMPLE.works.filter((w) => w.modelerId === m.id).slice(0, 3).map((w) => w.photos[0]),
+            coverUrls: PF_SAMPLE.works.filter((w) => w.modelerId === m.id && isVisibleWork(w)).slice(0, 3).map((w) => w.photos[0]),
         }))));
     },
     getModeler(id) {
@@ -212,11 +246,11 @@ const PortfolioApi = {
         return m ? Promise.resolve(clone(m)) : Promise.reject(new Error('모델러를 찾을 수 없어요.'));
     },
     listWorks(modelerId) {
-        return Promise.resolve(clone(PF_SAMPLE.works.filter((w) => w.modelerId === Number(modelerId))));
+        return Promise.resolve(clone(PF_SAMPLE.works.filter((w) => w.modelerId === Number(modelerId) && isVisibleWork(w))));
     },
-    // 전체 작품 (최신 등록순). 카드에 쓰는 모델러 닉네임/프로필 사진 포함
+    // 전체 작품 (최신 등록순, 공개만). 카드에 쓰는 모델러 닉네임/프로필 사진 포함
     listAllWorks() {
-        return Promise.resolve(clone(PF_SAMPLE.works.slice().reverse().map((w) => {
+        return Promise.resolve(clone(PF_SAMPLE.works.filter(isVisibleWork).reverse().map((w) => {
             const m = PF_SAMPLE.modelers.find((x) => x.id === w.modelerId);
             return { ...w, modelerNickname: m.nickname, modelerAvatarUrl: m.avatarUrl };
         })));
@@ -225,9 +259,9 @@ const PortfolioApi = {
         const w = PF_SAMPLE.works.find((x) => x.id === Number(id));
         return w ? Promise.resolve(clone(w)) : Promise.reject(new Error('작품을 찾을 수 없어요.'));
     },
-    // 로그인한 본인 정보 (샘플: 1번 모델러)
+    // 로그인한 본인의 모델러 정보. 아직 등록 전이면 null
     getMyProfile() {
-        return this.getModeler(1);
+        return PF_SAMPLE_MY_MODELER_ID === null ? Promise.resolve(null) : this.getModeler(PF_SAMPLE_MY_MODELER_ID);
     },
     // #작품-갤러리 포럼에서 내가 쓴 글 (봇 연동 전 샘플)
     listMyDiscordPosts() {

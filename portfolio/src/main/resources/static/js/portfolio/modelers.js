@@ -73,6 +73,12 @@ fillSelect(statusSelect, [{ value: ALL, label: ALL },
     ...Object.entries(PF_COMMISSION_STATUS).map(([value, s]) => ({ value, label: s.filterLabel }))]);
 renderGenreChips();
 
+// 로그인한 경우에만 버튼 표시: 모델러 정보 등록 전이면 '등록', 등록 후면 '수정'
+pfLoadMe(document.getElementById('page').dataset.loggedIn === 'true').then((me) => {
+    if (me === undefined) return;
+    document.getElementById(me ? 'editProfileBtn' : 'registerProfileBtn').hidden = false;
+});
+
 PortfolioApi.listModelers()
     .then((list) => {
         modelers = list;

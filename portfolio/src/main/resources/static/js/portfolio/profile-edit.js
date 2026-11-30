@@ -191,10 +191,32 @@ form.addEventListener('submit', (e) => {
 });
 
 // ---------- 초기 로드 ----------
+// 등록 전(본인 모델러 정보 없음)이면 같은 화면을 '등록' 모드로: 빈 양식 + Discord 닉네임 미리 채움
+function emptyProfile() {
+    const discordNickname = document.getElementById('page').dataset.discordNickname || '';
+    return {
+        nickname: discordNickname, bio: '', avatarUrl: null, awards: [], genres: [],
+        contacts: { discord: discordNickname }, commissionStatus: 'OPEN', priceVisible: true, priceItems: [], visibility: 'PUBLIC',
+    };
+}
+
+function applyRegisterMode() {
+    document.title = '모델러 정보 등록 · 회원 포트폴리오';
+    document.getElementById('pageTitle').textContent = '모델러 정보 등록';
+    document.getElementById('submitBtn').textContent = '등록하기';
+    const back = document.getElementById('backLink');
+    back.textContent = '← 모델러 목록';
+}
+
 PortfolioApi.getMyProfile()
-    .then((me) => {
-        document.getElementById('backLink').href = `/portfolio/modelers/${me.id}`;
-        document.getElementById('cancelLink').href = `/portfolio/modelers/${me.id}`;
+    .then((found) => {
+        const me = found || emptyProfile();
+        if (found) {
+            document.getElementById('backLink').href = `/portfolio/modelers/${me.id}`;
+            document.getElementById('cancelLink').href = `/portfolio/modelers/${me.id}`;
+        } else {
+            applyRegisterMode();
+        }
         nicknameInput.value = me.nickname;
         bioInput.value = me.bio || '';
         state.avatarUrl = me.avatarUrl;
@@ -216,5 +238,6 @@ PortfolioApi.getMyProfile()
         renderStatusOptions();
         renderPriceVisibility();
         renderPrices();
+        form.querySelector(`input[name="visibility"][value="${me.visibility || 'PUBLIC'}"]`).checked = true;
     })
     .catch((err) => showMessage(err.message, 'error'));

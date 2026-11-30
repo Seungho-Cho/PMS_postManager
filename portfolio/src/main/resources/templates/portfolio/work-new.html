@@ -99,13 +99,20 @@
 
         <section class="pf-panel" aria-labelledby="sec-pub">
             <h2 id="sec-pub">공개 및 판매</h2>
-            <fieldset class="pf-fieldset">
-                <legend class="pf-label">공개 범위</legend>
-                <div class="pf-options">
-                    <label class="pf-option"><input type="radio" name="visibility" value="PUBLIC" checked>공개</label>
-                    <label class="pf-option"><input type="radio" name="visibility" value="PRIVATE">비공개</label>
+            <div class="pf-field">
+                <span id="visibilityLabel" class="pf-label">공개 여부</span>
+                <div class="pf-choice-cards" role="radiogroup" aria-labelledby="visibilityLabel">
+                    <label class="pf-choice-card">
+                        <input type="radio" name="visibility" value="PUBLIC" checked>
+                        <span class="pf-choice-text"><span class="pf-choice-title">공개</span><span class="pf-choice-desc">내 모델러 페이지와 전체 작품 목록에 보여요.</span></span>
+                    </label>
+                    <label class="pf-choice-card">
+                        <input type="radio" name="visibility" value="PRIVATE">
+                        <span class="pf-choice-text"><span class="pf-choice-title">비공개</span><span class="pf-choice-desc">나만 볼 수 있어요. 아직 완성 전이거나 잠시 내려 둘 작품에 써요.</span></span>
+                    </label>
                 </div>
-            </fieldset>
+                <span class="pf-hint">모델러 페이지를 비공개로 해 두면 작품을 공개로 골라도 다른 사람에게는 보이지 않아요.</span>
+            </div>
 
             <div class="pf-field">
                 <span class="pf-label">판매 가격</span>

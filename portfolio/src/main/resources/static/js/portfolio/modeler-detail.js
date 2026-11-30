@@ -1,9 +1,7 @@
 // 모델러 상세: 프로필(수상 경력/소개) + 작품 그리드(장르 탭) + 의뢰 정보(시작가/연락처)
 const page = document.getElementById('page');
 const modelerId = page.dataset.modelerId;
-const loggedIn = page.dataset.loggedIn === 'true';
 
-const ownerBar = document.getElementById('ownerBar');
 const profilePanel = document.getElementById('profilePanel');
 const commissionPanel = document.getElementById('commissionPanel');
 const workGenreChips = document.getElementById('workGenreChips');
@@ -131,9 +129,6 @@ Promise.all([PortfolioApi.getModeler(modelerId), PortfolioApi.listWorks(modelerI
         works = list;
         renderWorkTabs();
         renderWorks();
-        if (loggedIn) {
-            PortfolioApi.getMyProfile().then((me) => { ownerBar.hidden = me.id !== modeler.id; });
-        }
     })
     .catch((err) => {
         profilePanel.innerHTML = `<p class="pf-empty">${escapeHtml(err.message)}</p>`;

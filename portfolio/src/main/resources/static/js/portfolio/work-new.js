@@ -338,6 +338,11 @@ form.addEventListener('submit', (e) => {
 });
 
 PortfolioApi.getMyProfile().then((me) => {
+    // 모델러 정보 등록 전에 주소로 직접 들어온 경우 → 등록 화면으로 (작품 목록에서는 안내 대화상자로 먼저 막음)
+    if (!me) {
+        location.replace('/portfolio/me/edit');
+        return;
+    }
     document.getElementById('backLink').href = `/portfolio/modelers/${me.id}`;
     document.getElementById('cancelLink').href = `/portfolio/modelers/${me.id}`;
 });

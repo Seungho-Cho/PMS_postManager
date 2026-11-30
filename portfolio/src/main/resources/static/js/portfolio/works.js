@@ -73,6 +73,21 @@ moreBtn.addEventListener('click', () => {
 });
 
 renderGenreChips();
+
+// 작품 등록 버튼: 로그인한 경우에만 표시. 모델러 정보 미등록이면 등록 화면 대신 안내 대화상자
+const newWorkBtn = document.getElementById('newWorkBtn');
+pfLoadMe(document.getElementById('page').dataset.loggedIn === 'true').then((me) => {
+    if (me === undefined) return;
+    newWorkBtn.hidden = false;
+    newWorkBtn.addEventListener('click', () => {
+        if (me) {
+            location.href = '/portfolio/me/works/new';
+        } else {
+            pfOpenDialog(document.getElementById('needProfileDialog'));
+        }
+    });
+});
+
 PortfolioApi.listAllWorks()
     .then((list) => {
         works = list;

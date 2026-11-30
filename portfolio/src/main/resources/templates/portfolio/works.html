@@ -13,11 +13,18 @@
     <header th:replace="~{fragments/layout :: header(${username}, ${currentDiscordIcon}, ${currentDiscordId})}"></header>
 </div>
 
-<main class="pf-page">
-    <section class="pf-hero">
-        <h1>작품</h1>
-        <p>모델러들이 올린 작품을 한곳에서 둘러보세요.</p>
-    </section>
+<main class="pf-page" id="page" th:data-logged-in="${username != null}">
+    <div class="pf-hero-row">
+        <section class="pf-hero">
+            <h1>작품</h1>
+            <p>프라메이슨 모델러들이 올린 작품을 한곳에서 둘러보세요.</p>
+        </section>
+        <!-- 로그인한 경우에만 표시. 모델러 정보 미등록이면 누를 때 안내 대화상자 -->
+        <button type="button" class="pf-btn pf-btn-primary pf-btn-pill" id="newWorkBtn" hidden>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            작품 등록
+        </button>
+    </div>
 
     <section class="pf-panel pf-filters" aria-label="검색과 필터">
         <div class="pf-filter-row">
@@ -52,6 +59,17 @@
     <p class="pf-empty" id="emptyMessage" hidden>조건에 맞는 작품이 아직 없어요.</p>
     <button type="button" class="pf-btn pf-btn-ghost pf-btn-lg pf-more-btn" id="moreBtn" hidden>작품 더 보기</button>
 </main>
+
+<div class="preview-modal-backdrop" id="needProfileDialog" hidden>
+    <div class="preview-modal pf-dialog" role="alertdialog" aria-modal="true" aria-labelledby="needProfileTitle" aria-describedby="needProfileDesc">
+        <h2 id="needProfileTitle">모델러 정보를 먼저 등록해 주세요</h2>
+        <p id="needProfileDesc">작품은 모델러 페이지에 올라가요. 닉네임과 장르 같은 기본 정보를 등록하면 바로 작품을 올릴 수 있어요.</p>
+        <div class="pf-dialog-actions">
+            <button type="button" class="pf-btn pf-btn-ghost" data-close>취소</button>
+            <a href="/portfolio/me/edit" class="pf-btn pf-btn-primary" data-autofocus>모델러 정보 등록하기</a>
+        </div>
+    </div>
+</div>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 
