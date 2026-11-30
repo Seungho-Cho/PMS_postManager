@@ -1,3 +1,72 @@
+
+# CLAUDE.md
+
+Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+
+**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
+
+## 1. Think Before Coding
+
+**Don't assume. Don't hide confusion. Surface tradeoffs.**
+
+Before implementing:
+- State your assumptions explicitly. If uncertain, ask.
+- If multiple interpretations exist, present them - don't pick silently.
+- If a simpler approach exists, say so. Push back when warranted.
+- If something is unclear, stop. Name what's confusing. Ask.
+
+## 2. Simplicity First
+
+**Minimum code that solves the problem. Nothing speculative.**
+
+- No features beyond what was asked.
+- No abstractions for single-use code.
+- No "flexibility" or "configurability" that wasn't requested.
+- No error handling for impossible scenarios.
+- If you write 200 lines and it could be 50, rewrite it.
+
+Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
+
+## 3. Surgical Changes
+
+**Touch only what you must. Clean up only your own mess.**
+
+When editing existing code:
+- Don't "improve" adjacent code, comments, or formatting.
+- Don't refactor things that aren't broken.
+- Match existing style, even if you'd do it differently.
+- If you notice unrelated dead code, mention it - don't delete it.
+
+When your changes create orphans:
+- Remove imports/variables/functions that YOUR changes made unused.
+- Don't remove pre-existing dead code unless asked.
+
+The test: Every changed line should trace directly to the user's request.
+
+## 4. Goal-Driven Execution
+
+**Define success criteria. Loop until verified.**
+
+Transform tasks into verifiable goals:
+- "Add validation" → "Write tests for invalid inputs, then make them pass"
+- "Fix the bug" → "Write a test that reproduces it, then make it pass"
+- "Refactor X" → "Ensure tests pass before and after"
+
+For multi-step tasks, state a brief plan:
+```
+1. [Step] → verify: [check]
+2. [Step] → verify: [check]
+3. [Step] → verify: [check]
+```
+
+Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+
+---
+
+**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+
+---------------------------------
+
 # 프로젝트 기획
 
 ## 1. 프로젝트 개요
@@ -206,6 +275,7 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - [x] 모노레포 결정 — 완료
 - [x] Kafka 토픽 설계 — `PhotoUploadRequested`, `DiscordBotConnectCommand` 구현 완료, `PostCreated`(역방향)는 DTO만 정의되고 발행 로직은 미구현
 - [ ] ERD 공식 다이어그램 — 엔티티 자체는 이미 구현됨(Post/Photo/AppConfig/CustomMenuItem), 별도 다이어그램 문서화는 아직 안 함
+- [x] `ImageResizer`(`com.mason.api.image.ImageResizer`) Instagram 비율 검증 추가 — 실제 발행 실패 사례(photo id=75, 675×1080/비율 0.625가 Instagram 허용 범위 4:5=0.8~1.91:1을 벗어나 컨테이너 생성이 `"Only photo or video can be accepted as media type"`(subcode 2207052)로 거부됨)를 계기로 `padToInstagramAspectRatio()` 구현. 크롭 대신 패딩을 택한 이유는 원본 내용을 잘라내지 않고 보존하기 위함이며, 배경색은 검은색(사용자 확인 완료, 2026-07-08) — Instagram Graph API는 범위를 벗어나면 자동 크롭 없이 컨테이너 생성 자체를 거부하고, 인스타그램 앱 자체도 지원 비율을 벗어난 사진에 흰/검정/블러 여백 옵션을 제공하는 것과 같은 방식
 
 ### 포트폴리오용 추가 적용 기술 (필수/여유 항목 중 미적용)
 - [ ] Redis 적용 — 캐싱, Discord 연동 토큰 저장, 스케줄링 분산 락(Redisson, `PostScheduler`의 `lastRunDate` 인스턴스 메모리 가드를 대체), 외부 API 레이트리밋 카운터. 현재 `build.gradle`에 의존성 자체가 없음
@@ -217,3 +287,13 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - [ ] QueryDSL — 포스트 목록/검색 기능이 커지면 도입 (관련: 포스트 목록/검색 로드맵)
 - [ ] Prometheus + Grafana — 여유 있으면, 외부 API별 성공률/응답시간/서킷브레이커 오픈 횟수 대시보드
 - [ ] HashiCorp Vault — 여유 있으면, 현재 API 키는 DB(`app_configs`)에 평문/AES 암호화 저장 방식
+
+### UI/UX 개선 (2026-11-24 UI 리뷰 결과)
+- [ ] `post-row-link`(`static/js/posts.js`) 키보드 접근성 — 실제 `<a>`가 아니라 `div[data-href]` + 클릭 핸들러(`handleGridClick`)라 Tab 포커스/Enter 진입/가운데클릭 새 탭이 불가능. `<a href="/posts/{id}">`로 감싸고 내부 상태뱃지 버튼만 `stopPropagation` 처리할 것
+- [ ] 로딩/빈 상태 UI 부재 — `posts.js`의 `loadPosts()`, `admin-configs.js` 목록 로딩 등에서 fetch 중 스피너/스켈레톤 없음, 포스트 0개일 때 "포스트가 없습니다" 같은 빈 상태 메시지도 없음(빈 그리드만 표시)
+- [ ] 포스트/캐러셀 이미지 `alt` 텍스트 누락 — `posts.js`/`post-detail.js`에서 썸네일·캐러셀 이미지가 전부 `alt=""`(장식 이미지 취급)라 실제 콘텐츠(제작자 업로드 사진)가 스크린리더에서 완전히 생략됨. `alt="${post.title} 사진"` 등으로 의미 부여 필요
+- [ ] fetch 네트워크 에러 미처리 — `loadPosts`/`loadPost`/`handleSave` 등에서 `res.ok` 체크만 있고 `try/catch`가 없어, 오프라인 등으로 `fetch` 자체가 reject되면 사용자 피드백 없이 unhandled rejection만 발생
+- [ ] `escapeHtml()` 중복 정의 — `posts.js`/`post-detail.js`/`admin-configs.js` 3곳에 동일 함수가 복붙되어 있음. 번들러가 없어도 공통 `common.js`로 추출해 먼저 로드하는 식으로 통합 가능
+- [ ] `admin-configs.js`(512줄) 책임 분리 — 봇 제어/Instagram 상태/수동 발행/메뉴 관리/키-값 설정까지 한 파일에 섞여 있음. 기능이 더 늘기 전에 `admin-menu.js`/`admin-publish.js` 등으로 분리 고려
+- [ ] 네이티브 `confirm()` 잔존 — 미리보기/실패로그는 커스텀 모달인데, 삭제 확인(`handleDelete`)·태그 경고(`handleSchedule`)·작성자 다름 경고(`loadPost`, 전부 `post-detail.js`)는 브라우저 네이티브 `confirm()`을 씀. 톤앤매너 일관성 위해 커스텀 confirm 모달로 교체 여지
+- [ ] 연한 텍스트 색상 대비 확인 — `main.css`의 `--color-text-faint: #9ca3af`(라이트 모드, 흰 배경)가 작은 글씨(11~12px) 기준 WCAG AA(4.5:1) 미달 가능성 있음, contrast checker로 확인 필요
