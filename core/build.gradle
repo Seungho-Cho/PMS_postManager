@@ -14,6 +14,7 @@ dependencyManagement {
 // 여러 기능 모듈(sns, 향후 portfolio 등)이 공유하는 공통 도메인: app_configs 설정, app_logs 에러 로그
 dependencies {
     api 'org.springframework.boot:spring-boot-starter-data-jpa'
+    api "io.github.openfeign.querydsl:querydsl-jpa:${querydslVersion}"
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'

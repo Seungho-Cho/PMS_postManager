@@ -4,6 +4,9 @@ plugins {
 }
 
 allprojects {
+    // QueryDSL: OpenFeign 유지보수 포크 (com.querydsl 5.x는 업데이트 중단, Hibernate 7/Jakarta 대응은 포크 쪽)
+    ext.querydslVersion = '7.1'
+
     group = 'com.mason'
     version = '0.0.1-SNAPSHOT'
 

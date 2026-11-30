@@ -126,10 +126,10 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
   - 동시 로그인 INSERT 경합은 `discord_user_id` unique + 재조회로 처리(그래서 `syncOnLogin`은 메서드 전체를 한 트랜잭션으로 묶지 않음)
   - **세션이 web 프로세스 메모리 저장이라 재배포 시 전원 재로그인 → "로그인한 사용자는 항상 Member 행이 있다"가 성립.** Redis 세션 저장으로 바꾸면 이 가정이 깨지므로, 그때는 현재 사용자 조회 시 없으면 생성하는 보완 로직이 필요
 - **sns** (라이브러리, `com.mason.sns`): SNS 포스팅 기능 — 포스팅(Post/Photo), 사진 수집 Kafka 리스너(`photoupload`), 태그 추천(Groq), Instagram/X 연동, R2, 이미지 리사이징, 예약 발행(`PostScheduler`). 포스트 화면 템플릿(`templates/post/`)/JS(`posts.js`, `post-detail.js`)도 이 모듈이 소유
-- **portfolio** (라이브러리, `com.mason.portfolio`): 회원 포트폴리오 — 모델러 목록(`/portfolio`)/모델러 상세/전체 작품 목록(`/portfolio/works`)/작품 상세(비로그인 공개), 모델러 정보 수정·작품 등록(`/portfolio/me/**`, 로그인 필요). **현재 화면(Thymeleaf + JS)만 구현**, 데이터는 `static/js/portfolio/common.js`의 `PortfolioApi` 샘플(모든 함수가 Promise 반환 → API 생기면 본문만 fetch로 교체), 저장 버튼은 "서버 미연결" 안내. 디스코드 포럼/MMZ 가져오기 모달도 UI만 있음(봇 포럼 조회·mmz 북마클릿은 2차). 색상은 기존 `--color-*` 토큰, 클래스는 `pf-` 접두사(`static/css/portfolio.css`)
+- **portfolio** (라이브러리, `com.mason.portfolio`): 회원 포트폴리오 — 엔티티: `Modeler`(memberId unique, 사용자가 직접 등록, visibility PUBLIC/PRIVATE, 작품 0개여도 공개면 목록 노출) + `ModelerAward` + `ModelerPriceItem`((modeler, work_type) unique라 교체 시 같은 유형은 제자리 수정 — Hibernate flush가 INSERT를 DELETE보다 먼저 해서) + `ModelerContact`(연락처 자식 테이블, (modeler, contact_type) unique, 행이 있으면 공개, DISCORD는 값 없이 행만 — 값은 Member에서. 종류 추가는 `ContactType` enum + 화면 `PF_CONTACT_DEFS`만 수정, 목록 "@주소" 검색 대상). 장르/작업 유형 등은 enum(장르 추가는 재배포). 화면 — 모델러 목록(`/portfolio`)/모델러 상세/전체 작품 목록(`/portfolio/works`)/작품 상세(비로그인 공개), 모델러 정보 수정·작품 등록(`/portfolio/me/**`, 로그인 필요). **현재 화면(Thymeleaf + JS)만 구현**, 데이터는 `static/js/portfolio/common.js`의 `PortfolioApi` 샘플(모든 함수가 Promise 반환 → API 생기면 본문만 fetch로 교체), 저장 버튼은 "서버 미연결" 안내. 디스코드 포럼/MMZ 가져오기 모달도 UI만 있음(봇 포럼 조회·mmz 북마클릿은 2차). 색상은 기존 `--color-*` 토큰, 클래스는 `pf-` 접두사(`static/css/portfolio.css`)
 - **discord-bot** (배포 단위): JDA 기반, 상시 WebSocket 연결 유지, 특정 채널 사진 업로드 감지 → 첨부파일 URL을 Kafka로 전달 (R2 업로드는 직접 하지 않음, 자격증명을 들고 있지 않음)
 - **common** (라이브러리): web과 discord-bot이 공유하는 Kafka 이벤트 DTO만 가짐 (도메인 로직 없음)
-- 모듈 의존 방향: `web → sns → core`, `web → core`. 기능 모듈끼리는 서로의 Repository/엔티티에 직접 접근하지 않고, 필요하면 공개 서비스나 `ApplicationEvent`로 통신. 모듈 경계를 넘는 엔티티 참조는 ID로만
+- 모듈 의존 방향: `web → sns → core`, `web → portfolio → core`, `web → core`. 기능 모듈끼리는 서로의 Repository/엔티티에 직접 접근하지 않고, 필요하면 공개 서비스나 `ApplicationEvent`로 통신. 모듈 경계를 넘는 엔티티 참조는 ID로만
   - R2/Groq/Instagram/X 클라이언트는 sns에서만 쓰여서 sns 내부에 둠 — 두 번째 사용처(다른 기능 모듈)가 생기면 그때 `core`로 끌어올린다
 - 라이브러리 모듈은 Boot 플러그인 없이 `java-library` + Boot BOM으로 구성 → Boot 플러그인이 자동으로 켜주던 `-parameters` 컴파일 옵션을 루트 `build.gradle`에서 전 모듈에 명시
 - 통신: Kafka로 비동기 처리 (아래 "포스팅 생성 플로우" 참고), 나머지(예약 발행 등)는 web 프로세스 내부에서 처리. Kafka 컨슈머 그룹명은 기존 오프셋 승계를 위해 `api`로 유지
@@ -164,7 +164,15 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 
 ### 4-2. 데이터 계층
 - PostgreSQL (메인 DB)
-- Spring Data JPA + QueryDSL
+- Spring Data JPA + QueryDSL (`io.github.openfeign.querydsl` 7.1 — com.querydsl 5.x는 업데이트 중단이라 OpenFeign 유지보수 포크 사용, 버전은 루트 `ext.querydslVersion`). `JPAQueryFactory` 빈은 core(`com.mason.core.querydsl`), Q클래스는 각 기능 모듈에서 생성. 동적 검색은 `XxxQueryRepository` + `XxxQueryRepositoryImpl`(Spring Data 프래그먼트) 패턴
+- **enum 컬럼 CHECK 제약 주의**: `@Enumerated(EnumType.STRING)` 컬럼에 Hibernate(7.4)가 Postgres 허용 값 CHECK 제약을 만들고, `ddl-auto: update`는 기존 제약을 고치지 않는다. `@JdbcTypeCode`/`columnDefinition`/`AttributeConverter` 모두 제약을 없애지 못함(2026-11-30 실측). 그래서 **enum 값을 추가해 배포할 때는 해당 컬럼 제약을 수동으로 갱신**:
+  ```sql
+  -- 제약 이름 확인: select conname, pg_get_constraintdef(oid) from pg_constraint where conrelid = 'modeler_genres'::regclass and contype = 'c';
+  alter table modeler_genres drop constraint modeler_genres_genre_check;
+  alter table modeler_genres add constraint modeler_genres_genre_check check (genre in ('AFV','AERO',...,'NEW_VALUE'));
+  ```
+  근본 해결은 Flyway 도입(스키마 변경을 마이그레이션으로 관리, 이후 `ddl-auto: validate`) — TODO
+- springdoc 3.x 사용 (2.x는 Boot 3용 — QueryDSL이 클래스패스에 있으면 Spring Data 3 전용 클래스를 참조해 Boot 4에서 기동 실패)
 - Redis
   - 캐싱
   - Discord 연동 토큰 저장
@@ -310,7 +318,7 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - [ ] Actuator + Micrometer — 현재 `build.gradle`에 미포함. Resilience4j 서킷브레이커 상태, 외부 API 호출 메트릭 노출용
 - [ ] 구조화 로깅(Logback JSON) — 현재 기본 로깅 포맷. `AppLog`(DB 저장, 비즈니스 실패 추적용)와는 별개로 운영 로그 자체의 구조화는 미적용
 - [ ] Testcontainers 기반 통합 테스트 — PostgreSQL/Redis/Kafka 대상, 현재 테스트 의존성은 `spring-boot-starter-test`뿐
-- [ ] QueryDSL — 포스트 목록/검색 기능이 커지면 도입 (관련: 포스트 목록/검색 로드맵)
+- [x] QueryDSL — 포트폴리오 모델러/작품 목록 동적 필터용으로 도입 (2026-11-30)
 - [ ] Prometheus + Grafana — 여유 있으면, 외부 API별 성공률/응답시간/서킷브레이커 오픈 횟수 대시보드
 - [ ] HashiCorp Vault — 여유 있으면, 현재 API 키는 DB(`app_configs`)에 평문/AES 암호화 저장 방식
 

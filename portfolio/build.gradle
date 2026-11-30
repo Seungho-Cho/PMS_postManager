@@ -11,8 +11,14 @@ dependencyManagement {
     }
 }
 
-// 회원 포트폴리오 기능: 모델러 목록/상세, 작품 상세, 모델러 정보 수정, 작품 등록
-// 현재는 화면(Thymeleaf + JS, 샘플 데이터)만 있고 엔티티/API는 다음 단계에서 추가
+// 회원 포트폴리오 기능: 모델러 목록/상세, 작품 목록/상세, 모델러 정보 등록·수정, 작품 등록
 dependencies {
+    implementation project(':core')
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    // QueryDSL Q클래스 생성 (모델러/작품 목록의 동적 필터)
+    annotationProcessor "io.github.openfeign.querydsl:querydsl-apt:${querydslVersion}:jpa"
+    annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
 }
