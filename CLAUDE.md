@@ -318,7 +318,7 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - [ ] Resilience4j 적용 — 대상 Groq/Instagram Graph API/X API 3개 확정, 아직 미적용 ([ ] 기존 항목과 동일, 위 203번 줄 참고)
 - [ ] Actuator + Micrometer — 현재 `build.gradle`에 미포함. Resilience4j 서킷브레이커 상태, 외부 API 호출 메트릭 노출용
 - [ ] 구조화 로깅(Logback JSON) — 현재 기본 로깅 포맷. `AppLog`(DB 저장, 비즈니스 실패 추적용)와는 별개로 운영 로그 자체의 구조화는 미적용
-- [~] Testcontainers 기반 통합 테스트 — PostgreSQL 적용 시작(2026-11-30, `web/src/test/.../portfolio/ModelerApiIntegrationTest`: `@ServiceConnection` Postgres 16 + MockMvc + `oauth2Login().attributes(memberId)` + R2는 `@MockitoBean`, 테스트별 트랜잭션 롤백). Redis/Kafka 대상은 아직. 기존 `WebApplicationTests.contextLoads`는 DB 환경변수가 없어 단독 실행 시 실패하는 상태(별도 정리 필요)
+- [~] Testcontainers 기반 통합 테스트 — PostgreSQL 적용 시작(2026-11-30, `web/src/test/.../portfolio/ModelerApiIntegrationTest`: `@ServiceConnection` Postgres 16 + MockMvc + `oauth2Login().attributes(memberId)` + R2는 `@MockitoBean`, 테스트별 트랜잭션 롤백). Redis/Kafka 대상은 아직. 기존 `WebApplicationTests.contextLoads`는 통합 테스트와 확인 범위가 겹치고 DB 없이 실패해서 삭제(2026-11-30) → `./gradlew test` 전체 통과(Docker 필요)
 - [x] QueryDSL — 포트폴리오 모델러/작품 목록 동적 필터용으로 도입 (2026-11-30)
 - [ ] Prometheus + Grafana — 여유 있으면, 외부 API별 성공률/응답시간/서킷브레이커 오픈 횟수 대시보드
 - [ ] HashiCorp Vault — 여유 있으면, 현재 API 키는 DB(`app_configs`)에 평문/AES 암호화 저장 방식
