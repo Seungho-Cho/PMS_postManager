@@ -9,11 +9,8 @@ import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -27,54 +24,22 @@ import java.io.ByteArrayOutputStream;
 import javax.imageio.ImageIO;
 
 import com.mason.core.member.MemberService;
-import com.mason.core.r2.R2Client;
-import com.mason.core.r2.R2ClientProvider;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import org.springframework.transaction.annotation.Transactional;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * 모델러 API 통합 테스트: 보안 규칙 + @CurrentMemberId 주입 + 검증/에러 응답 + 서비스 + QueryDSL + 실제 Postgres 제약까지 한 흐름으로 확인.
  * 각 테스트는 트랜잭션 롤백으로 격리된다 (MockMvc는 같은 스레드에서 실행되어 테스트 트랜잭션을 공유).
  */
-@SpringBootTest(properties = {
-    // application.yml이 요구하는 환경변수 (실제 접속 정보는 @ServiceConnection이 대체)
-    "DB_HOST=unused", "DB_NAME=unused", "DB_USERNAME=unused", "DB_PASSWORD=unused",
-    "APP_BASE_URL=http://localhost", "DISCORD_CLIENT_ID=test", "DISCORD_CLIENT_SECRET=test", "DISCORD_GUILD_ID=1",
-    "spring.kafka.listener.auto-startup=false",
-})
-@AutoConfigureMockMvc
-@Testcontainers
-@Transactional
-class ModelerApiIntegrationTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine");
-
-    @Autowired
-    MockMvc mockMvc;
+class ModelerApiIntegrationTest extends PortfolioIntegrationTestBase {
 
     @Autowired
     MemberService memberService;
-
-    /** R2는 외부 서비스라 가짜로 대체 (프로필 사진 테스트용) */
-    @MockitoBean
-    R2ClientProvider r2ClientProvider;
 
     Long alice;
     Long bob;
@@ -83,10 +48,6 @@ class ModelerApiIntegrationTest {
     void setUp() {
         alice = memberService.syncOnLogin("1001", "alice_handle", "앨리스", null);
         bob = memberService.syncOnLogin("1002", "bob_handle", "밥", null);
-    }
-
-    private static RequestPostProcessor loginAs(Long memberId) {
-        return oauth2Login().attributes(a -> a.put("memberId", memberId));
     }
 
     private static String profileJson(String nickname, String genres, String priceItems, String contacts, String visibility) {
@@ -310,9 +271,6 @@ class ModelerApiIntegrationTest {
         @Test
         void 업로드하면_member_경로의_공개_URL이_응답에_담긴다() throws Exception {
             register(alice, defaultProfile("앨리스"));
-            R2Client r2Client = mock(R2Client.class);
-            when(r2ClientProvider.getClient()).thenReturn(r2Client);
-            when(r2ClientProvider.publicBaseUrl()).thenReturn("https://cdn.test");
 
             mockMvc.perform(multipart("/api/portfolio/me/modeler/avatar").file(pngFile()).with(loginAs(alice)).with(csrf()))
                 .andExpect(status().isOk())

@@ -1,6 +1,8 @@
 package com.mason.portfolio.modeler;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -9,7 +11,7 @@ import java.util.Set;
 
 import com.mason.core.member.MemberService;
 import com.mason.core.member.entity.Member;
-import com.mason.core.r2.R2ClientProvider;
+import com.mason.portfolio.common.ImageUrls;
 import com.mason.portfolio.common.Visibility;
 import com.mason.portfolio.modeler.dto.ModelerRequest;
 import com.mason.portfolio.modeler.dto.ModelerResponse;
@@ -19,6 +21,7 @@ import com.mason.portfolio.modeler.entity.Modeler;
 import com.mason.portfolio.modeler.entity.WorkType;
 import com.mason.portfolio.modeler.repository.ModelerRepository;
 import com.mason.portfolio.modeler.repository.ModelerSearchCondition;
+import com.mason.portfolio.work.repository.WorkRepository;
 
 import jakarta.persistence.EntityExistsException;
 import jakarta.persistence.EntityNotFoundException;
@@ -32,21 +35,49 @@ public class ModelerService {
 
     private static final String NOT_FOUND_MESSAGE = "모델러를 찾을 수 없어요.";
 
-    private final ModelerRepository modelerRepository;
-    private final MemberService memberService;
-    private final R2ClientProvider r2ClientProvider;
+    private static final int COVER_COUNT = 3;
 
-    public ModelerService(ModelerRepository modelerRepository, MemberService memberService, R2ClientProvider r2ClientProvider) {
+    private final ModelerRepository modelerRepository;
+    private final WorkRepository workRepository;
+    private final MemberService memberService;
+    private final ImageUrls imageUrls;
+
+    public ModelerService(
+        ModelerRepository modelerRepository,
+        WorkRepository workRepository,
+        MemberService memberService,
+        ImageUrls imageUrls
+    ) {
         this.modelerRepository = modelerRepository;
+        this.workRepository = workRepository;
         this.memberService = memberService;
-        this.r2ClientProvider = r2ClientProvider;
+        this.imageUrls = imageUrls;
     }
 
+    /**
+     * 공개 모델러 목록. 카드 썸네일은 최신 공개 작품 3개의 대표 사진 (첫 장 = 가장 최신 작품이 대표작, 대표작 지정 기능은 보류).
+     */
     public List<ModelerSummaryResponse> searchPublic(ModelerSearchCondition condition) {
         List<Modeler> modelers = modelerRepository.searchPublic(condition);
-        // R2 공개 주소는 사진이 있는 모델러가 있을 때만 한 번 읽는다 (건마다 설정 조회 방지)
-        String baseUrl = modelers.stream().anyMatch(m -> m.getAvatarKey() != null) ? r2PublicBaseUrl() : null;
-        return modelers.stream().map(m -> ModelerSummaryResponse.of(m, avatarUrl(m, baseUrl))).toList();
+        if (modelers.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<String>> coverKeys = new HashMap<>();
+        workRepository.findByModelerIdInAndVisibilityOrderByCreatedAtDesc(
+                modelers.stream().map(Modeler::getId).toList(), Visibility.PUBLIC)
+            .forEach(w -> {
+                List<String> keys = coverKeys.computeIfAbsent(w.getModeler().getId(), id -> new ArrayList<>());
+                if (keys.size() < COVER_COUNT && w.getCoverPhoto() != null) {
+                    keys.add(w.getCoverPhoto().getThumbKey());
+                }
+            });
+        String baseUrl = imageUrls.baseUrl();
+        return modelers.stream()
+            .map(m -> ModelerSummaryResponse.of(
+                m,
+                ImageUrls.of(baseUrl, m.getAvatarKey()),
+                coverKeys.getOrDefault(m.getId(), List.of()).stream().map(k -> ImageUrls.of(baseUrl, k)).toList()))
+            .toList();
     }
 
     /**
@@ -124,21 +155,8 @@ public class ModelerService {
         String discordHandle = discordPublic
             ? memberService.findById(modeler.getMemberId()).map(ModelerService::discordHandle).orElse(null)
             : null;
-        String baseUrl = modeler.getAvatarKey() != null ? r2PublicBaseUrl() : null;
-        return ModelerResponse.of(modeler, avatarUrl(modeler, baseUrl), discordHandle, mine);
-    }
-
-    private static String avatarUrl(Modeler modeler, String baseUrl) {
-        return modeler.getAvatarKey() == null || baseUrl == null ? null : baseUrl + "/" + modeler.getAvatarKey();
-    }
-
-    /** R2 설정이 아직 없으면(로컬 초기 상태 등) 사진 없이 보여준다 */
-    private String r2PublicBaseUrl() {
-        try {
-            return r2ClientProvider.publicBaseUrl();
-        } catch (EntityNotFoundException e) {
-            return null;
-        }
+        String avatarUrl = modeler.getAvatarKey() != null ? ImageUrls.of(imageUrls.baseUrl(), modeler.getAvatarKey()) : null;
+        return ModelerResponse.of(modeler, avatarUrl, discordHandle, mine);
     }
 
     private static String discordHandle(Member member) {

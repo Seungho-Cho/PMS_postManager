@@ -10,7 +10,7 @@ import com.mason.portfolio.modeler.entity.Modeler;
  * 모델러 목록 카드.
  *
  * @param priceItems 카드의 '대표 시작가'(첫 항목) 표시용
- * @param coverUrls 대표작 썸네일 (작품 기능 구현 전이라 지금은 빈 목록)
+ * @param coverUrls 최신 공개 작품 최대 3개의 대표 사진 썸네일 (첫 장이 가장 최신 = 대표작)
  */
 public record ModelerSummaryResponse(
     Long id,
@@ -23,7 +23,7 @@ public record ModelerSummaryResponse(
     List<String> coverUrls
 ) {
 
-    public static ModelerSummaryResponse of(Modeler m, String avatarUrl) {
+    public static ModelerSummaryResponse of(Modeler m, String avatarUrl, List<String> coverUrls) {
         return new ModelerSummaryResponse(
             m.getId(),
             m.getNickname(),
@@ -32,7 +32,7 @@ public record ModelerSummaryResponse(
             m.getCommissionStatus(),
             m.isPriceVisible(),
             m.getPriceItems().stream().map(p -> new ModelerResponse.PriceItem(p.getWorkType(), p.getMode(), p.getAmount())).toList(),
-            List.of() // TODO: 작품 기능 구현 시 대표작 + 최근작 2장
+            coverUrls
         );
     }
 }
