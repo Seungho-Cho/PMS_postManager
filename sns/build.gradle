@@ -1,0 +1,29 @@
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+plugins {
+    id 'java-library'
+    id 'io.spring.dependency-management'
+}
+
+dependencyManagement {
+    imports {
+        mavenBom SpringBootPlugin.BOM_COORDINATES
+    }
+}
+
+// SNS 포스팅 기능: Discord 사진 수집 → Post 작성 → Instagram/X 예약 발행
+dependencies {
+    implementation project(':core')
+    implementation project(':common')
+    implementation platform('software.amazon.awssdk:bom:2.25.60')
+    implementation 'software.amazon.awssdk:s3'
+    implementation 'net.coobird:thumbnailator:0.4.20'
+    runtimeOnly 'com.twelvemonkeys.imageio:imageio-webp:3.12.0'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-kafka'
+    // InstagramClient/XClient가 Jackson 2 ObjectMapper를 직접 사용 (기존엔 springdoc 전이 의존성에 우연히 기대고 있었음)
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+}

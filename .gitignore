@@ -38,4 +38,9 @@ out/
 
 ### Env ###
 .env
+.env.*
+!.env.*.example
 *.sql
+!deploy/local/seed/local-seed.example.sql
+/.env.local
+/.env.prod.example

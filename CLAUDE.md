@@ -76,7 +76,7 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 
 ### 핵심 플로우
 1. Discord 특정 채널에 사진 업로드
-2. Discord 봇이 사진 첨부파일 URL을 감지해 api로 전달 → api가 Cloudflare R2 업로드 (원본 + 썸네일)
+2. Discord 봇이 사진 첨부파일 URL을 감지해 web으로 전달 → web이 Cloudflare R2 업로드 (원본 + 썸네일)
 3. 웹앱에서 업로드된 사진 기반으로 포스팅 콘텐츠 작성
    - 태그 추천
    - 영문 번역 (Groq Free API)
@@ -115,31 +115,38 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 1인 개발 + 낮은 트래픽 환경에서 풀 MSA는 오버엔지니어링.
 실행 모델이 다른 컴포넌트만 분리하는 것이 합리적.
 
-### 서비스 구성 (2개 + 공통 모듈)
-- **api**: REST API, 인증, 도메인 로직 전부 (Post/Photo/Tag), 예약 발행 스케줄링(`@Scheduled`), DB 쓰기 단일 책임자
-  - 도메인 모듈: 사용자/인증, 포스팅(Post/Photo), 태그 추천(Groq), Instagram/X 연동, 이미지 리사이징(`com.mason.api.image`), 커스텀 메뉴("바로가기"), 설정 관리(app_configs), 예약 발행 스케줄링(`PostScheduler`), 에러 로그(`com.mason.api.log`)
-- **discord-bot**: JDA 기반, 상시 WebSocket 연결 유지, 특정 채널 사진 업로드 감지 → 첨부파일 URL을 Kafka로 전달 (R2 업로드는 직접 하지 않음, 자격증명을 들고 있지 않음)
-- **common**: 두 서비스가 공유하는 라이브러리 모듈 (도메인 로직 없음). 현재는 Kafka 이벤트 DTO만 가짐
-  - R2(`com.mason.api.r2`), Groq(`com.mason.api.groq`), Instagram Graph API(`com.mason.api.instagram`), X API(`com.mason.api.x`) 클라이언트는 모두 `api`에서만 쓰는 단순 HTTP 호출이라 `common`으로 분리하지 않고 `api` 내부에 위치 — 두 번째 사용처가 생기면 그때 `common`으로 끌어올린다
-- 통신: Kafka로 비동기 처리 (아래 "포스팅 생성 플로우" 참고), 나머지(예약 발행 등)는 api 내부에서 처리
-- DB: PostgreSQL, `api`만 접근 (다른 서비스는 직접 DB를 건드리지 않음)
+### 서비스 구성 (배포 단위 2개 + 라이브러리 모듈)
+동호회 포털 방향(포트폴리오 관리가 메인, SNS 관리는 서브 기능, 향후 기능 모듈 추가)에 맞춰
+"한 웹에서 관리"를 유지하되 기능별로 Gradle 모듈을 나눈 모듈러 모놀리스 구조.
+
+- **web** (배포 단위, Spring Boot 실행 모듈, `com.mason.web`): 포털 셸. `WebApplication`, 인증(`auth`), 홈, 커스텀 메뉴(`menu`), 봇 제어(`discordbot`), 설정 화면/API 컨트롤러(`web.config`), 공통 레이아웃·정적 자원, `application.yml`. DB 쓰기 단일 책임자(기능 모듈이 모두 이 프로세스 안에서 동작)
+  - 기능 모듈이 `com.mason.*` 각자 패키지에 있어서 `scanBasePackages`/`@AutoConfigurationPackage`/`@ConfigurationPropertiesScan`을 `com.mason`으로 넓혀둠
+- **core** (라이브러리, `com.mason.core`): 여러 기능 모듈이 공유하는 공통 도메인 — 설정(`app_configs`, `core.config`), 에러 로그(`app_logs`, `core.log`)
+- **sns** (라이브러리, `com.mason.sns`): SNS 포스팅 기능 — 포스팅(Post/Photo), 사진 수집 Kafka 리스너(`photoupload`), 태그 추천(Groq), Instagram/X 연동, R2, 이미지 리사이징, 예약 발행(`PostScheduler`). 포스트 화면 템플릿(`templates/post/`)/JS(`posts.js`, `post-detail.js`)도 이 모듈이 소유
+- **discord-bot** (배포 단위): JDA 기반, 상시 WebSocket 연결 유지, 특정 채널 사진 업로드 감지 → 첨부파일 URL을 Kafka로 전달 (R2 업로드는 직접 하지 않음, 자격증명을 들고 있지 않음)
+- **common** (라이브러리): web과 discord-bot이 공유하는 Kafka 이벤트 DTO만 가짐 (도메인 로직 없음)
+- 모듈 의존 방향: `web → sns → core`, `web → core`. 기능 모듈끼리는 서로의 Repository/엔티티에 직접 접근하지 않고, 필요하면 공개 서비스나 `ApplicationEvent`로 통신. 모듈 경계를 넘는 엔티티 참조는 ID로만
+  - R2/Groq/Instagram/X 클라이언트는 sns에서만 쓰여서 sns 내부에 둠 — 두 번째 사용처(다른 기능 모듈)가 생기면 그때 `core`로 끌어올린다
+- 라이브러리 모듈은 Boot 플러그인 없이 `java-library` + Boot BOM으로 구성 → Boot 플러그인이 자동으로 켜주던 `-parameters` 컴파일 옵션을 루트 `build.gradle`에서 전 모듈에 명시
+- 통신: Kafka로 비동기 처리 (아래 "포스팅 생성 플로우" 참고), 나머지(예약 발행 등)는 web 프로세스 내부에서 처리. Kafka 컨슈머 그룹명은 기존 오프셋 승계를 위해 `api`로 유지
+- DB: PostgreSQL, `web`만 접근 (discord-bot은 직접 DB를 건드리지 않음)
 
 ### 분리 이유 (면접 답변 포인트)
 - MSA 철학이 아니라 **운영상 필요**가 있는 컴포넌트만 분리
   - 봇(상시 WebSocket 연결) vs API(요청-응답 + 스케줄러) 실행 모델 차이
   - 배포 시 봇 연결 끊김 방지, API 스케일아웃 시 봇 중복 실행 방지
-- 별도 서비스로 분리할 운영상 근거가 없는 부분(이미지 처리/SNS 포스팅 실행/번역 호출)은 굳이 쪼개지 않고 `api` 내부 스케줄러 + `api` 내부 외부 클라이언트로 처리
-  - 외부 클라이언트는 전부 `api`에서만 쓰여서 `common`으로 공유할 이유가 없고, DB 쓰기 책임도 `api`로 단일화되어 정합성 문제를 피함
-- R2 자격증명은 DB(`api`)에만 저장 — discord-bot은 R2 업로드를 직접 하지 않고 Discord CDN URL만 전달하므로 비밀키를 공유할 필요가 없음
+- 별도 서비스로 분리할 운영상 근거가 없는 부분(이미지 처리/SNS 포스팅 실행/번역 호출)은 굳이 쪼개지 않고 `web` 내부 스케줄러 + `web` 내부 외부 클라이언트로 처리
+  - 외부 클라이언트는 전부 `web`에서만 쓰여서 `common`으로 공유할 이유가 없고, DB 쓰기 책임도 `web`으로 단일화되어 정합성 문제를 피함
+- R2 자격증명은 DB(`web`)에만 저장 — discord-bot은 R2 업로드를 직접 하지 않고 Discord CDN URL만 전달하므로 비밀키를 공유할 필요가 없음
 
 ### 포스팅 생성 플로우 (Discord 사진 업로드 → Post 생성)
 1. discord-bot이 특정 채널 메시지의 첨부파일(사진)을 감지 — 한 메시지에 여러 장이면 카루셀로 간주, `discordMessageId`가 그룹 키
 2. discord-bot이 Kafka에 발행: `PhotoUploadRequested { discordMessageId, discordChannelId, uploaderDiscordId, attachmentUrls[] }`
-3. api가 이 이벤트를 구독 → 각 URL을 다운로드 → `api` 내부 R2 클라이언트로 원본 업로드 + Thumbnailator로 썸네일 생성 후 업로드
-4. api가 R2 URL 기반으로 `Photo`를 생성(N장), `discordMessageId`로 `Post`를 생성(DRAFT 상태)하고 `addPhoto()`로 연결 후 저장
+3. web이 이 이벤트를 구독 → 각 URL을 다운로드 → `web` 내부 R2 클라이언트로 원본 업로드 + Thumbnailator로 썸네일 생성 후 업로드
+4. web이 R2 URL 기반으로 `Photo`를 생성(N장), `discordMessageId`로 `Post`를 생성(DRAFT 상태)하고 `addPhoto()`로 연결 후 저장
    - `discordMessageId`는 `Post`의 unique 컬럼 — Kafka 재전송으로 인한 중복 생성을 멱등하게 방지
-5. **(예정/미구현)** Post 생성이 정상 완료되면 api가 `PostCreated { discordMessageId, postEditUrl }`를 Kafka로 역방향 발행 → discord-bot이 원본 메시지에 "포스트 수정하기" 링크가 달린 버튼(JDA Link Button)을 답글로 추가
-   - 이 단계가 추가되면 Kafka 통신이 `discord-bot → api` 단방향에서 양방향으로 바뀜
+5. **(예정/미구현)** Post 생성이 정상 완료되면 web이 `PostCreated { discordMessageId, postEditUrl }`를 Kafka로 역방향 발행 → discord-bot이 원본 메시지에 "포스트 수정하기" 링크가 달린 버튼(JDA Link Button)을 답글로 추가
+   - 이 단계가 추가되면 Kafka 통신이 `discord-bot → web` 단방향에서 양방향으로 바뀜
 
 ---
 
@@ -162,9 +169,9 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 
 ### 4-3. 비동기/메시징 (핵심 차별점)
 - Kafka
-  - discord-bot → api: `PhotoUploadRequested` (Discord 사진 첨부 감지 이벤트, R2 업로드는 api가 수신 후 처리)
-  - api → discord-bot: `DiscordBotConnectCommand` (시작/종료/재시작 지시)
-- 스케줄링: `com.mason.api.post.PostScheduler` — `@Scheduled(fixedRate = 60_000)`로 매분 폴링
+  - discord-bot → web: `PhotoUploadRequested` (Discord 사진 첨부 감지 이벤트, R2 업로드는 web이 수신 후 처리)
+  - web → discord-bot: `DiscordBotConnectCommand` (시작/종료/재시작 지시)
+- 스케줄링: `com.mason.sns.post.PostScheduler` — `@Scheduled(fixedRate = 60_000)`로 매분 폴링
   - 발행 시각이 `app_configs`(`web.schedule.post.time`, `HH:mm`)에 저장된 동적 설정값이라, 고정 cron 대신 "현재 시각이 설정 시각을 지났는가 + 오늘 아직 안 돌았는가"를 매분 체크하는 방식을 씀 (설정 변경 시 재배포/재시작 없이 즉시 반영됨)
   - 시각이 되면 하루 1번만: Instagram 토큰 점검(예약 포스트가 없어도 항상 수행) → SCHEDULED 중 가장 오래된 포스트 1건을 Instagram·X **같은 포스트**에 동시 발행 → 둘 다 성공해야 `POSTED`, 하나라도 실패하면 `FAILED`로 재확정(성공한 쪽의 `instagramPostUrl`/`xPostUrl`은 남겨둬서 부분 성공 여부를 추적 가능)
   - "오늘 이미 실행했는지"는 인스턴스 메모리(`lastRunDate`)로만 관리 — 단일 인스턴스 가정이라 재시작 시 같은 날 중복 실행될 수 있는 한계 있음(낮은 트래픽 개인 프로젝트라 허용)
@@ -172,30 +179,30 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 
 ### 4-4. 외부 연동
 - Discord: JDA 라이브러리 (discord-bot에서만 사용)
-- Discord OAuth2: Spring Security OAuth2 Client (api)
-- Cloudflare R2: AWS SDK for Java (S3 호환) — `api`에서만 호출 (`com.mason.api.r2`), discord-bot은 R2를 직접 다루지 않음
-- 썸네일 생성: Thumbnailator (경량 라이브러리, api에서만 사용)
-- Instagram: `com.mason.api.instagram` — "Instagram API with Instagram Login" 토큰(`IGAA` 접두사) 기준
+- Discord OAuth2: Spring Security OAuth2 Client (web)
+- Cloudflare R2: AWS SDK for Java (S3 호환) — sns 모듈에서만 호출 (`com.mason.sns.r2`), discord-bot은 R2를 직접 다루지 않음
+- 썸네일 생성: Thumbnailator (경량 라이브러리, sns 모듈에서만 사용)
+- Instagram: `com.mason.sns.instagram` — "Instagram API with Instagram Login" 토큰(`IGAA` 접두사) 기준
   - `InstagramClient`: `graph.instagram.com`에 `/me` 호출로 토큰 유효성 확인(`graph.facebook.com`의 `debug_token`은 이 토큰 타입엔 안 먹힘), `/refresh_access_token`으로 만료 전 토큰 수동 갱신(앱시크릿 불필요)
   - **게시(Content Publish) 구현됨**: `/me/media`로 미디어 컨테이너 생성(사진 1장은 단일 이미지, 2장 이상은 카루셀 — 자식 컨테이너부터 생성) → 컨테이너 생성이 비동기라 `status_code=FINISHED`가 될 때까지 폴링(`waitUntilContainerReady`, 2초 간격 최대 10회) → `/me/media_publish` 발행 → 결과 media id로 `permalink` 조회까지 `InstagramClient.publish()` 하나로 처리
   - `InstagramKeyService`: `app_configs`의 `instagram.api.access.token` 조회/검증/갱신. 실제 만료 시각을 조회하는 API가 없어서 `app_configs.updated_at` + 60일을 추정치로 노출
   - 설정 화면에 상태 점(초록/노랑/빨강) + "다시 확인"/"수동 갱신" 버튼으로 노출
   - 토큰 자동 갱신은 **전용 스케줄러 대신**, `InstagramPublishingService.ensureTokenFresh()`를 발행 스케줄러(`PostScheduler`)·수동 발행 버튼 호출 시점마다 같이 체크해서 만료 10일 이내면 그때 갱신하는 방식으로 구현
-- X: `com.mason.api.x` — OAuth 1.0a 사용자 컨텍스트(트윗 작성은 OAuth2 App-only로 불가능해서 1.0a 선택)
+- X: `com.mason.sns.x` — OAuth 1.0a 사용자 컨텍스트(트윗 작성은 OAuth2 App-only로 불가능해서 1.0a 선택)
   - `XCredentials`/`XKeyService`: `app_configs`의 `x.api.key`/`x.api.key.secret`/`x.access.token`/`x.access.token.secret` 4종 로드. IG와 달리 만료/갱신 개념이 없어 상태 점검 로직 없음
   - `XOAuth1Signer`: Spring에 OAuth 1.0a 기본 지원이 없어 HMAC-SHA1 서명을 직접 구현 (`Authorization` 헤더 생성). 우리가 쓰는 두 호출(미디어 업로드의 multipart 바디, 트윗 생성의 JSON 바디)은 OAuth 1.0a 스펙상 서명 대상에서 제외되는 본문이라 서명에는 `oauth_*` 파라미터만 들어감
   - `XClient`: 미디어 업로드(`upload.twitter.com/1.1/media/upload.json`, multipart, 영상 미지원·사진만) → 트윗 생성(`api.twitter.com/2/tweets`, JSON) → `https://x.com/i/web/status/{id}` 형태로 permalink 구성까지 `publish()` 하나로 처리 (사용자명 조회 없이 permalink를 만들 수 있는 X의 `/i/web/status/` 경로를 이용)
-- 이미지 리사이징: `com.mason.api.image` — 원본을 그대로 발행하면 플랫폼이 재압축하며 화질 손실이 커서, 발행 전에 플랫폼별 권장 사이즈로 한 번 정리
+- 이미지 리사이징: `com.mason.sns.image` — 원본을 그대로 발행하면 플랫폼이 재압축하며 화질 손실이 커서, 발행 전에 플랫폼별 권장 사이즈로 한 번 정리
   - `ImageResizer`: Thumbnailator 기반, 플랫폼별 최대 변 길이(Instagram 1080px, X 1200px) 박스에 맞춰 축소(업스케일 없음) + JPEG 품질 0.92로 재인코딩
   - `PhotoRenderService`/`PhotoRenderController`(`GET /image/photos/{photoId}?platform=`): R2 원본을 그 자리에서 리사이징해 응답하는 **무인증 공개 엔드포인트**. Instagram은 이 URL을 `image_url`로 전달받아 자기 서버가 직접 가져가고, X는 같은 리사이징 로직(`PhotoRenderService.render()`)을 애플리케이션 내부에서 직접 호출해 바이트를 얻어 업로드 — 결과를 R2에 다시 저장하지 않고 매 요청마다 즉석에서 계산
   - `SecurityConfig`에 `/image/**`를 정적 자원(`/images/**`)과 분리해 별도로 `permitAll` 등록 (외부 SNS 서버가 직접 호출하므로 인증 불가)
-- Groq: `com.mason.api.groq` — `GroqClient`(Chat Completions 단순 HTTP 호출) + `TagSuggestionService`(포스트 제목/캡션 기반 해시태그 추천)
+- Groq: `com.mason.sns.groq` — `GroqClient`(Chat Completions 단순 HTTP 호출) + `TagSuggestionService`(포스트 제목/캡션 기반 해시태그 추천)
   - API 키/모델명/베이스 프롬프트 전부 `app_configs`(`groq.api.key`, `groq.llm.model`, `groq.base.prompt`)에서 읽어와 코드 재배포 없이 프롬프트 튜닝 가능
-- 에러 로그: `com.mason.api.log` — 외부 연동/스케줄러 실패를 DB(`app_logs`)에 남기는 범용 로그. `AppLog`(`source`/`targetId`/`message`/`detail`(텍스트, 원본 응답 바디나 스택트레이스) /`createdAt`), `source`는 `POST_SCHEDULER`/`INSTAGRAM`/`X`/`GROQ`/`DISCORD_BOT`/`SYSTEM`
+- 에러 로그: `com.mason.core.log` — 외부 연동/스케줄러 실패를 DB(`app_logs`)에 남기는 범용 로그. `AppLog`(`source`/`targetId`/`message`/`detail`(텍스트, 원본 응답 바디나 스택트레이스) /`createdAt`), `source`는 `POST_SCHEDULER`/`INSTAGRAM`/`X`/`GROQ`/`DISCORD_BOT`/`SYSTEM`
   - `AppLogService.record(...)`: `@Transactional(REQUIRES_NEW)`로 별도 트랜잭션에 커밋 — 호출부(예: 발행 트랜잭션)가 실패해 롤백되어도 로그는 남아야 해서
   - 호출 지점: `InstagramPublishingService`/`XPublishingService`(발행 실패 시 API 원본 응답 바디까지 `detail`에 저장, 컨테이너 처리 오류 등 기존에 잡지 못했던 예외도 캐치해 `markFailed()` 처리), `PostScheduler`(Instagram 토큰 무효·전체 발행 실패 시 요약 로그), `PhotoUploadEventListener`(R2 업로드/Post 생성 실패 시 스택트레이스 기록 후 재throw — Kafka 재시도 동작은 그대로 유지), `TagSuggestionService`(Groq 호출 실패 시 기록 후 재throw)
   - 조회: `GET /api/posts/{id}/logs`(`PostRestController`, `targetId=postId`로 매칭) — `/posts` 목록 화면에서 "포스팅 실패" 배지 클릭 시 모달(`failureLogModal`)에서 source/message/시각/원본 응답을 바로 확인 가능 (기존 "추후 제공" 안내 문구였던 자리)
-- 위 클라이언트들은 api에서만 쓰는 단순 HTTP 호출이라 `common`으로 분리하지 않음
+- 위 클라이언트들은 sns 모듈에서만 쓰는 단순 HTTP 호출이라 `common`으로 분리하지 않음
 - HTTP 클라이언트: WebClient / RestClient (현재는 Spring 6 `RestClient`만 사용 중)
 - 장애 대응: Resilience4j (재시도, 서킷브레이커, 레이트리밋) — **아직 미적용**, 대상은 Instagram Graph API, X API, Groq API
 
@@ -232,6 +239,16 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - GitHub Actions (빌드/테스트/이미지 빌드)
 - ArgoCD (GitOps 배포, 서비스 2개 → 멀티 앱 관리)
 - Helm 차트 (배포 설정 관리)
+- **현재 실행 방식 (로컬/운영 분리, compose 기반)** — k8s 전환 전까지
+  - `docker-compose.yml`(공통) + `docker-compose.{local,prod}.yml`(환경별 덮어쓰기), 실행은 항상 `./scripts/compose.sh <local|prod> <compose 인자>` (env 파일/compose 파일 조합을 감쌈)
+    - local: Postgres 5432·Kafka 9092 호스트 노출(IDE 실행용), `SPRING_PROFILES_ACTIVE=local`, 시드 폴더 마운트
+    - prod: `restart: unless-stopped`, `SPRING_PROFILES_ACTIVE=prod`
+    - Postgres는 이름 고정 볼륨 `pms-pgdata` — 익명 볼륨이면 컨테이너 삭제 시 데이터가 고아가 됨. 로컬 백지화는 `./scripts/compose.sh local down -v`
+  - 환경변수: `.env.local` / `.env.prod`(gitignore), 키 목록은 `.env.{local,prod}.example`로 커밋. 앱은 env 이름만 알고 값 주입 방식은 모름 → k8s 전환 시 Secret/ConfigMap으로 교체만 하면 됨. 루트 `.env`는 사용하지 않음
+  - Spring 프로파일: `application.yml`(공통, env 참조만, 환경별 기본값 없음) / `application-local.yml`(IDE용 DB 기본값, 시드, DEBUG 로그) / `application-prod.yml`(스케줄러 on)
+  - 예약 발행 스케줄러는 `app.scheduler.enabled=true`일 때만 빈 등록(`@ConditionalOnProperty`) — 기본 false, prod에서만 true. 로컬에서 실제 SNS 계정에 발행되는 사고 방지
+  - 로컬 `app_configs` 시드: `deploy/local/seed/local-seed.sql`(gitignore, 템플릿은 `local-seed.example.sql`). Hibernate 테이블 생성 후 매 기동 시 `ON CONFLICT DO NOTHING`으로 실행 → 화면에서 바꾼 값 유지
+  - 로컬 Discord는 운영과 분리된 테스트용 Application/서버 사용 — 같은 봇 토큰으로 로컬이 접속하면 운영 봇과 이벤트를 중복 수신함 (봇 토큰은 web이 DB에서 읽어 Kafka로 봇에 전달하므로, 로컬 DB에 어떤 토큰이 있느냐가 곧 로컬 봇의 접속 대상)
 
 ### 4-10. 프론트엔드 / 어드민 UI
 - Thymeleaf SSR + 순수 JS(번들러/프레임워크 없음), 페이지별 정적 JS 파일 분리
@@ -241,7 +258,7 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - 설정 관리(`/admin/configs`) 화면: 키-값 설정을 prefix(`discord.`, `groq.`, `instagram.`, `x.` 등) 기준 아코디언으로 그룹화
   - **예약 발행** 섹션: Instagram/X 수동 발행 버튼을 따로 둠(자동으로 둘 다 같이 발행하는 조합 로직은 `PostScheduler`에만 있고, 수동 버튼은 플랫폼별로 독립적으로 "가장 오래된 SCHEDULED 1건"을 그 플랫폼에만 발행)
 - 포스트 목록(`/posts`)에 발행 결과 플랫폼 링크 노출: 상태 배지 옆에 Instagram/X 아이콘(simpleicons CDN) — 발행된 링크가 있으면 클릭 시 새 탭으로 이동(원형 배경 호버 효과), 없으면 반투명 비활성 표시. X 로고는 단색이라 다크모드에서 `filter: invert(1)`(`.icon-x-logo` 클래스, 포스트 수정 화면의 미리보기 탭 아이콘에도 동일 적용)
-- **커스텀 메뉴("바로가기")**: `com.mason.api.menu` — 상단 네비게이션 드롭다운에 노출되는 관리자 정의 메뉴 항목
+- **커스텀 메뉴("바로가기")**: `com.mason.web.menu` — 상단 네비게이션 드롭다운에 노출되는 관리자 정의 메뉴 항목
   - `CustomMenuItem` 엔티티: `label`/`type`(`URL`/`HTML`/`DIVIDER`)/`value`/`sortOrder`/`enabled`
   - `type=URL`은 클릭 시 "외부 연결 안내" 페이지(`/menu/{id}`)를 거쳐 새 탭으로 이동, `type=HTML`은 업로드한 HTML을 그 페이지에 그대로 렌더링(`th:utext`), `type=DIVIDER`는 드롭다운 구분선
   - 관리 화면에서 라벨/유형/값(HTML은 `.html` 파일 업로드 지원)/사용여부를 한 번에 편집 후 "전체 저장"(`PUT /api/custom-menu-items`, 배열 순서가 곧 `sortOrder`)으로 일괄 반영, 순서는 ▲▼ 버튼으로 변경(드래그앤드롭은 브라우저 호환성 문제로 폐기)
@@ -265,17 +282,17 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - [ ] 프로젝트명 최종 확정 + 도메인/GitHub organization 이름 가용성 확인
 - [x] Instagram 실제 게시(Content Publish) 기능 구현 — `InstagramClient.publish()` (컨테이너 생성 → 상태 폴링 → 발행 → permalink 조회)
 - [x] Instagram 토큰 자동 갱신 — 전용 스케줄러 대신 `ensureTokenFresh()`를 발행 스케줄러/수동 버튼 호출 시점마다 체크하는 방식으로 구현 (만료 10일 이내면 갱신)
-- [x] X API 클라이언트 구현 (`com.mason.api.x`) — OAuth 1.0a 직접 서명(`XOAuth1Signer`), 사진 발행까지 구현. 영상 업로드(청크 업로드)는 미구현, 레이트리밋 대응은 아직 없음
+- [x] X API 클라이언트 구현 (`com.mason.sns.x`) — OAuth 1.0a 직접 서명(`XOAuth1Signer`), 사진 발행까지 구현. 영상 업로드(청크 업로드)는 미구현, 레이트리밋 대응은 아직 없음
 - [x] 예약 발행 스케줄링 구현 — `PostScheduler`(`@Scheduled(fixedRate=60_000)` 폴링), `web.schedule.post.time` 설정 시각에 하루 1번 Instagram+X 동시 발행, 둘 다 성공해야 `POSTED`
-- [x] 발행 실패 원인 로그 — `com.mason.api.log`(`AppLog`/`AppLogService`)로 구현 완료. Instagram/X 발행 실패 시 API 원본 응답까지 저장, `GET /api/posts/{id}/logs`로 조회, `/posts` 목록의 "포스팅 실패" 배지 클릭 시 모달에서 확인 가능
+- [x] 발행 실패 원인 로그 — `com.mason.core.log`(`AppLog`/`AppLogService`)로 구현 완료. Instagram/X 발행 실패 시 API 원본 응답까지 저장, `GET /api/posts/{id}/logs`로 조회, `/posts` 목록의 "포스팅 실패" 배지 클릭 시 모달에서 확인 가능
 - [ ] `PostScheduler`의 "오늘 이미 실행했는지" 가드가 인스턴스 메모리(`lastRunDate`)뿐이라, 재배포/재시작 시 같은 날 중복 실행될 수 있음 — 운영 규모가 커지면 DB나 Redis 기반으로 바꿀 것
 - [ ] 사진 개수 제한 검증 — X는 트윗당 최대 4장(`XClient`/`XPublishingService`에 현재 검증 없음). Instagram 카루셀은 최대 10장. Post에 사진 추가 시점(또는 발행 시점)에 플랫폼별 상한 체크 필요
 - [ ] Resilience4j 적용 — 대상이 Groq/Instagram Graph API/X API 3개로 확정됨, 아직 미적용
-- [x] Gradle 멀티모듈 구조 (api / discord-bot / common) — 완료
+- [x] Gradle 멀티모듈 구조 (web / core / sns / discord-bot / common) — 완료 (2026-11-30 api 모듈을 web/core/sns로 분리)
 - [x] 모노레포 결정 — 완료
 - [x] Kafka 토픽 설계 — `PhotoUploadRequested`, `DiscordBotConnectCommand` 구현 완료, `PostCreated`(역방향)는 DTO만 정의되고 발행 로직은 미구현
 - [ ] ERD 공식 다이어그램 — 엔티티 자체는 이미 구현됨(Post/Photo/AppConfig/CustomMenuItem), 별도 다이어그램 문서화는 아직 안 함
-- [x] `ImageResizer`(`com.mason.api.image.ImageResizer`) Instagram 비율 검증 추가 — 실제 발행 실패 사례(photo id=75, 675×1080/비율 0.625가 Instagram 허용 범위 4:5=0.8~1.91:1을 벗어나 컨테이너 생성이 `"Only photo or video can be accepted as media type"`(subcode 2207052)로 거부됨)를 계기로 `padToInstagramAspectRatio()` 구현. 크롭 대신 패딩을 택한 이유는 원본 내용을 잘라내지 않고 보존하기 위함이며, 배경색은 검은색(사용자 확인 완료, 2026-07-08) — Instagram Graph API는 범위를 벗어나면 자동 크롭 없이 컨테이너 생성 자체를 거부하고, 인스타그램 앱 자체도 지원 비율을 벗어난 사진에 흰/검정/블러 여백 옵션을 제공하는 것과 같은 방식
+- [x] `ImageResizer`(`com.mason.sns.image.ImageResizer`) Instagram 비율 검증 추가 — 실제 발행 실패 사례(photo id=75, 675×1080/비율 0.625가 Instagram 허용 범위 4:5=0.8~1.91:1을 벗어나 컨테이너 생성이 `"Only photo or video can be accepted as media type"`(subcode 2207052)로 거부됨)를 계기로 `padToInstagramAspectRatio()` 구현. 크롭 대신 패딩을 택한 이유는 원본 내용을 잘라내지 않고 보존하기 위함이며, 배경색은 검은색(사용자 확인 완료, 2026-07-08) — Instagram Graph API는 범위를 벗어나면 자동 크롭 없이 컨테이너 생성 자체를 거부하고, 인스타그램 앱 자체도 지원 비율을 벗어난 사진에 흰/검정/블러 여백 옵션을 제공하는 것과 같은 방식
 
 ### 포트폴리오용 추가 적용 기술 (필수/여유 항목 중 미적용)
 - [ ] Redis 적용 — 캐싱, Discord 연동 토큰 저장, 스케줄링 분산 락(Redisson, `PostScheduler`의 `lastRunDate` 인스턴스 메모리 가드를 대체), 외부 API 레이트리밋 카운터. 현재 `build.gradle`에 의존성 자체가 없음

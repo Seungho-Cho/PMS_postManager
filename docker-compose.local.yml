@@ -1,0 +1,18 @@
+# 로컬 전용 덮어쓰기. ./scripts/compose.sh local ... 로 실행 (.env.local 사용)
+services:
+  kafka:
+    ports:
+      # IDE에서 web/discord-bot을 직접 띄울 때 접속용 (EXTERNAL 리스너 = localhost:9092)
+      - "9092:9092"
+
+  postgres:
+    ports:
+      - "5432:5432"
+
+  web:
+    volumes:
+      # 로컬 시드(app_configs 등). 파일이 없어도 기동은 됨 (application-local.yml의 optional:file:)
+      - ./deploy/local/seed:/seed:ro
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      LOCAL_SEED_FILE: /seed/local-seed.sql

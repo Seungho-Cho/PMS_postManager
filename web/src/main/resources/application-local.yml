@@ -1,0 +1,22 @@
+# 로컬 개발/테스트 (docker-compose.local.yml 또는 IDE에서 SPRING_PROFILES_ACTIVE=local)
+spring:
+  datasource:
+    # IDE 직접 실행 시 기본값 (compose에서는 env로 덮어씀)
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:pms}
+    username: ${DB_USERNAME:pms}
+    password: ${DB_PASSWORD:pms}
+  jpa:
+    # Hibernate가 테이블을 만든 뒤에 시드 SQL을 실행
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
+      # 테스트용 Discord 봇 토큰/관리자 ID 등 app_configs 시드. 비밀값이 있어 gitignore되며, 파일이 없으면 건너뜀
+      data-locations: optional:file:${LOCAL_SEED_FILE:deploy/local/seed/local-seed.sql}
+
+app:
+  base-url: ${APP_BASE_URL:http://localhost:8181}
+
+logging:
+  level:
+    com.mason: DEBUG

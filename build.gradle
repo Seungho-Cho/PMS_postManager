@@ -23,6 +23,8 @@ subprojects {
 
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
+        // Boot 플러그인을 쓰지 않는 라이브러리 모듈(core/sns 등)도 @PathVariable/@RequestParam 이름 생략이 동작하도록
+        options.compilerArgs << '-parameters'
     }
 
     tasks.withType(Javadoc).configureEach {

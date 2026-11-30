@@ -1,0 +1,16 @@
+# 운영 전용 덮어쓰기. ./scripts/compose.sh prod ... 로 실행 (.env.prod 사용)
+# 차후 GitHub Actions → ArgoCD(k8s)로 옮기면 이 파일의 역할은 k8s 매니페스트/Helm values가 대신한다.
+services:
+  kafka:
+    restart: unless-stopped
+
+  postgres:
+    restart: unless-stopped
+
+  web:
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+
+  discord-bot:
+    restart: unless-stopped

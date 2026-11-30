@@ -5,4 +5,8 @@ build/
 **/build/
 *.md
 docker-compose.yml
+docker-compose.*.yml
 .env
+.env.*
+deploy/
+scripts/

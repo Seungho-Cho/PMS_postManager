@@ -1,0 +1,57 @@
+server:
+  port: 8181
+  servlet:
+    session:
+      timeout: 30d
+      cookie:
+        max-age: 30d
+
+spring:
+  application:
+    name: web
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      # 모듈명이 api→web으로 바뀌었지만, 기존 커밋 오프셋을 이어받기 위해 컨슈머 그룹명은 유지
+      group-id: api
+      auto-offset-reset: latest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.mason.common.event
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+  security:
+    oauth2:
+      client:
+        registration:
+          discord:
+            client-id: ${DISCORD_CLIENT_ID}
+            client-secret: ${DISCORD_CLIENT_SECRET}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/discord"
+            scope: identify, email, guilds.members.read
+            client-name: Discord
+        provider:
+          discord:
+            authorization-uri: https://discord.com/api/oauth2/authorize
+            token-uri: https://discord.com/api/oauth2/token
+            user-info-uri: https://discord.com/api/users/@me
+            user-name-attribute: id
+
+app:
+  base-url: ${APP_BASE_URL}
+  discord:
+    guild-id: ${DISCORD_GUILD_ID}
+  # 예약 발행 스케줄러(PostScheduler). 실제 Instagram/X 계정에 발행되므로 기본은 꺼두고 prod 프로파일에서만 켠다.
+  scheduler:
+    enabled: false
