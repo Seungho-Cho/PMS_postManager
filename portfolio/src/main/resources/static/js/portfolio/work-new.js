@@ -173,7 +173,7 @@ document.querySelectorAll('.preview-modal-backdrop').forEach((modal) => {
     modal.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(modal); });
 });
 
-// ---------- 디스코드에서 가져오기 ----------
+// ---------- 디스코드에서 가져오기: 작품 포럼의 내 글 → 사진 고르기 (원본은 등록 시 서버가 내려받음) ----------
 const discordModal = document.getElementById('discordModal');
 const discordStep1 = document.getElementById('discordStep1');
 const discordStep2 = document.getElementById('discordStep2');
@@ -181,25 +181,36 @@ const discordPostList = document.getElementById('discordPostList');
 const discordPhotoGrid = document.getElementById('discordPhotoGrid');
 const discordNextBtn = document.getElementById('discordNextBtn');
 const discordAddBtn = document.getElementById('discordAddBtn');
+const discordLink = document.getElementById('discordLink');
 let discordPosts = [];
-let discordSelected = null;
+let discordSelected = null; // 목록에서 고른 글
+let discordDetail = null; // 사진을 불러온 글 { id, title, photos }
 let discordChecked = [];
+let discordRequest = 0; // 늦게 도착한 이전 응답 무시용
+
+function discordNotice(container, text) {
+    container.innerHTML = `<p class="pf-empty">${escapeHtml(text)}</p>`;
+}
 
 function renderDiscordPosts() {
-    discordPostList.innerHTML = discordPosts.map((p) => `
-        <button type="button" class="pf-post-option" role="option" data-post="${p.id}" aria-selected="${p.id === discordSelected?.id}">
-            <span class="pf-post-thumb">${pfImg(null, '')}</span>
-            <span class="pf-post-text"><strong>${escapeHtml(p.title)}</strong><span>${escapeHtml(p.tags)} · 사진 ${p.photoCount}장</span></span>
-        </button>`).join('');
+    if (!discordPosts.length) {
+        discordNotice(discordPostList, '#작품-갤러리에 내가 쓴 글이 없어요.');
+    } else {
+        discordPostList.innerHTML = discordPosts.map((p) => `
+            <button type="button" class="pf-post-option" role="option" data-post="${escapeHtml(p.id)}" aria-selected="${p.id === discordSelected?.id}">
+                <span class="pf-post-text"><strong>${escapeHtml(p.title)}</strong><span>${escapeHtml([...p.tags, new Date(p.createdAt).toLocaleDateString('ko-KR')].join(' · '))}</span></span>
+            </button>`).join('');
+    }
     discordNextBtn.disabled = !discordSelected;
 }
 
 function renderDiscordPhotos() {
     const count = discordChecked.filter(Boolean).length;
-    document.getElementById('discordSelTitle').textContent = discordSelected.title;
     document.getElementById('discordCheckedCount').textContent = `${count}장 선택`;
-    discordPhotoGrid.innerHTML = discordChecked.map((on, i) => `
-        <button type="button" class="pf-pick" data-pick="${i}" aria-pressed="${on}" aria-label="사진 ${i + 1} ${on ? '선택됨' : '선택 안 됨'}">${pfImg(null, '')}</button>`).join('');
+    discordPhotoGrid.innerHTML = discordDetail.photos.length
+        ? discordDetail.photos.map((p, i) => `
+            <button type="button" class="pf-pick" data-pick="${i}" aria-pressed="${discordChecked[i]}" aria-label="사진 ${i + 1} ${discordChecked[i] ? '선택됨' : '선택 안 됨'}">${pfImg(p.thumbUrl, '')}</button>`).join('')
+        : '<p class="pf-empty">이 글에는 사진이 없어요.</p>';
     discordAddBtn.textContent = `${count}장 넣기`;
     discordAddBtn.disabled = count === 0;
 }
@@ -209,35 +220,67 @@ function showDiscordStep(step) {
     discordStep2.hidden = step !== 2;
     discordNextBtn.hidden = step !== 1;
     discordAddBtn.hidden = step !== 2;
-    if (step === 2) {
-        discordChecked = Array(discordSelected.photoCount).fill(true);
+}
+
+function loadDiscordPhotos(threadId, title) {
+    const request = ++discordRequest;
+    discordDetail = null;
+    showDiscordStep(2);
+    document.getElementById('discordSelTitle').textContent = title || '';
+    document.getElementById('discordCheckedCount').textContent = '';
+    discordAddBtn.textContent = '사진 넣기';
+    discordAddBtn.disabled = true;
+    discordNotice(discordPhotoGrid, '사진을 불러오는 중이에요…');
+    PortfolioApi.getMyDiscordPost(threadId).then((detail) => {
+        if (request !== discordRequest) return;
+        discordDetail = detail;
+        discordChecked = detail.photos.map(() => true);
+        document.getElementById('discordSelTitle').textContent = detail.title;
         renderDiscordPhotos();
-    }
+    }).catch((e) => {
+        if (request === discordRequest) discordNotice(discordPhotoGrid, e.message);
+    });
 }
 
 document.getElementById('openDiscordBtn').addEventListener('click', () => {
+    const request = ++discordRequest;
+    discordPosts = [];
+    discordSelected = null;
+    discordLink.value = '';
+    discordNextBtn.disabled = true;
+    discordNotice(discordPostList, '내 글을 불러오는 중이에요…');
+    showDiscordStep(1);
+    openModal(discordModal);
     PortfolioApi.listMyDiscordPosts().then((posts) => {
+        if (request !== discordRequest) return;
         discordPosts = posts;
         discordSelected = posts[0] || null;
         renderDiscordPosts();
-        showDiscordStep(1);
-        openModal(discordModal);
+    }).catch((e) => {
+        if (request === discordRequest) discordNotice(discordPostList, e.message);
     });
 });
 discordPostList.addEventListener('click', (e) => {
     const option = e.target.closest('[data-post]');
     if (!option) return;
-    discordSelected = discordPosts.find((p) => p.id === Number(option.dataset.post));
+    discordSelected = discordPosts.find((p) => p.id === option.dataset.post);
     renderDiscordPosts();
 });
-// TODO: 글 링크로 찾기는 봇 연동 후 구현. 지금은 링크가 있으면 첫 번째 글을 고른 것으로 처리
+// 글 링크: https://discord.com/channels/{서버}/{글}[/{메시지}] → 글 ID. 내 글인지는 서버가 확인
 document.getElementById('discordFindBtn').addEventListener('click', () => {
-    if (!document.getElementById('discordLink').value.trim() || !discordPosts.length) return;
-    discordSelected = discordPosts[0];
-    showDiscordStep(2);
+    const match = discordLink.value.trim().match(/\/channels\/\d+\/(\d+)/);
+    if (!match) {
+        discordNotice(discordPostList, '디스코드 글 링크 형식이 아니에요. 글에서 "링크 복사하기"로 복사해 주세요.');
+        return;
+    }
+    loadDiscordPhotos(match[1]);
 });
-discordNextBtn.addEventListener('click', () => showDiscordStep(2));
-document.getElementById('discordBackBtn').addEventListener('click', () => showDiscordStep(1));
+discordNextBtn.addEventListener('click', () => loadDiscordPhotos(discordSelected.id, discordSelected.title));
+document.getElementById('discordBackBtn').addEventListener('click', () => {
+    ++discordRequest;
+    showDiscordStep(1);
+    renderDiscordPosts();
+});
 discordPhotoGrid.addEventListener('click', (e) => {
     const pick = e.target.closest('[data-pick]');
     if (!pick) return;
@@ -246,7 +289,8 @@ discordPhotoGrid.addEventListener('click', (e) => {
     renderDiscordPhotos();
 });
 discordAddBtn.addEventListener('click', () => {
-    addPhotos(discordChecked.filter(Boolean).map(() => ({ source: 'DISCORD', url: null })));
+    addPhotos(discordDetail.photos.filter((_, i) => discordChecked[i])
+        .map((p) => ({ source: 'DISCORD', url: p.thumbUrl, remoteUrl: p.url })));
     closeModal(discordModal);
 });
 

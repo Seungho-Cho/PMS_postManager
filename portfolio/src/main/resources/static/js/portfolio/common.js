@@ -289,9 +289,13 @@ const PortfolioApi = {
     deleteWork(workId) {
         return pfFetchJson(`/api/portfolio/me/works/${workId}`, { method: 'DELETE', headers: { ...csrfHeader() } });
     },
-    // #작품-갤러리 포럼에서 내가 쓴 글: 봇 연동(2차) 전이라 비어 있음
+    // 작품 포럼에서 내가 쓴 글 최신순: [{ id(문자열), title, tags, createdAt }]
     listMyDiscordPosts() {
-        return Promise.resolve([]);
+        return pfFetchJson('/api/portfolio/me/discord-posts');
+    },
+    // 내 글의 사진: { id, title, photos: [{ url(원본), thumbUrl }] }
+    getMyDiscordPost(threadId) {
+        return pfFetchJson(`/api/portfolio/me/discord-posts/${encodeURIComponent(threadId)}`);
     },
 };
 
