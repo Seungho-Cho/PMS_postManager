@@ -111,95 +111,6 @@ function pfChips(labels, selected, prefix) {
     }).join('');
 }
 
-// ---------------------------------------------------------------------------
-// 샘플 데이터 (백엔드 연결 전). 이름/작품명은 화면 확인용 자리표시자
-// ---------------------------------------------------------------------------
-const PF_SAMPLE = (() => {
-    const modelers = [
-        {
-            id: 1, nickname: '모델러명 1', avatarUrl: null, genres: ['건프라', '디오라마'],
-            visibility: 'PUBLIC', commissionStatus: 'OPEN', priceVisible: true, priceUpdatedAt: '2026.11.20',
-            priceItems: [
-                { type: '기본도색', mode: 'AMOUNT', amount: 50000 },
-                { type: '전체완성', mode: 'W2', amount: null },
-                { type: '개수 및 디테일업', mode: 'W3', amount: null },
-                { type: '디오라마', mode: 'QUOTE', amount: null },
-            ],
-            bio: '[모델러 소개 문구 — 주력 장르, 경력, 작업 스타일 등을 회원이 직접 입력]',
-            awards: [
-                { year: '[연도]', contest: '[대회명]', prize: '[부문·수상 내역]' },
-                { year: '[연도]', contest: '[대회명]', prize: '[부문·수상 내역]' },
-            ],
-            contacts: { discord: '[디스코드 ID]', x: '@[아이디]', instagram: '@[아이디]', blog: '[블로그 주소]', mmz: '[mmz 갤러리]', region: '[지역]' },
-        },
-        {
-            id: 2, nickname: '모델러명 2', avatarUrl: null, genres: ['AFV', '디오라마'],
-            visibility: 'PUBLIC', commissionStatus: 'OPEN', priceVisible: true, priceUpdatedAt: '2026.11.02',
-            priceItems: [
-                { type: '전체완성', mode: 'W2', amount: null },
-                { type: '디오라마', mode: 'QUOTE', amount: null },
-                { type: '개수 및 디테일업', mode: 'W3', amount: null },
-            ],
-            bio: '[모델러 소개 문구]', awards: [], contacts: { discord: '[디스코드 ID]' },
-        },
-        {
-            id: 3, nickname: '모델러명 3', avatarUrl: null, genres: ['Figure'],
-            visibility: 'PUBLIC', commissionStatus: 'PAUSED', priceVisible: false, priceUpdatedAt: '2026.10.15',
-            priceItems: [{ type: '도색대행', mode: 'AMOUNT', amount: 40000 }, { type: '전체완성', mode: 'W2', amount: null }],
-            bio: '[모델러 소개 문구]', awards: [], contacts: { discord: '[디스코드 ID]', instagram: '@[아이디]' },
-        },
-        {
-            id: 4, nickname: '모델러명 4', avatarUrl: null, genres: ['건프라', 'Auto'],
-            visibility: 'PUBLIC', commissionStatus: 'OPEN', priceVisible: true, priceUpdatedAt: '2026.11.11',
-            priceItems: [{ type: '기본조립', mode: 'W1', amount: null }, { type: '기본도색', mode: 'AMOUNT', amount: 30000 }, { type: '수리 및 복원', mode: 'QUOTE', amount: null }],
-            bio: '[모델러 소개 문구]', awards: [], contacts: { discord: '[디스코드 ID]', x: '@[아이디]' },
-        },
-        {
-            id: 5, nickname: '모델러명 5', avatarUrl: null, genres: ['Ship', 'Aero'],
-            visibility: 'PUBLIC', commissionStatus: 'CLOSED', priceVisible: false, priceUpdatedAt: null,
-            priceItems: [], bio: '[모델러 소개 문구]', awards: [], contacts: { discord: '[디스코드 ID]' },
-        },
-        {
-            id: 6, nickname: '모델러명 6', avatarUrl: null, genres: ['건프라'],
-            visibility: 'PUBLIC', commissionStatus: 'OPEN', priceVisible: true, priceUpdatedAt: '2026.11.25',
-            priceItems: [{ type: '디오라마', mode: 'QUOTE', amount: null }],
-            bio: '[모델러 소개 문구]', awards: [], contacts: { discord: '[디스코드 ID]', email: '[이메일]' },
-        },
-    ];
-
-    const works = [];
-    const sales = ['ON', 'SOLD', 'NONE', 'SOLD', 'ON', 'NONE', 'SOLD', 'ON'];
-    const workGenres = [['건프라'], ['AFV', '디오라마'], ['건프라'], ['건프라'], ['AFV'], ['건프라'], ['건프라'], ['디오라마']];
-    let workId = 1;
-    modelers.forEach((m) => {
-        const count = m.id === 1 ? 8 : (m.id % 3) + 1; // 모델러별 작품 수를 다르게 해서 썸네일 1/2/3장 배치를 확인
-        for (let i = 0; i < count; i++) {
-            const k = (workId - 1) % sales.length;
-            works.push({
-                id: workId, modelerId: m.id, title: `[작품명 ${workId}]`,
-                genres: m.id === 1 ? workGenres[k] : [m.genres[i % m.genres.length]],
-                scale: '[스케일]', maker: '[제조사]', kitName: '[키트명]', completedAt: '[완성 연월]',
-                workPeriod: i % 2 === 0 ? '[작업 기간]' : null,
-                description: '[작품 설명 — 사용 도료, 기법, 작업 기간 등]',
-                photos: [null, null, null, null, null], // 사진 URL (샘플은 '이미지 없음' 자리표시)
-                sale: sales[k], price: k % 3 === 0 ? 150000 : null, priceHidden: false,
-                visibility: workId === 2 ? 'PRIVATE' : 'PUBLIC', // 비공개 작품 예시 (목록에서 빠지는지 확인용)
-            });
-            workId++;
-        }
-    });
-
-    const discordPosts = [
-        { id: 1, title: '[글 제목 1]', tags: '#건프라', photoCount: 6 },
-        { id: 2, title: '[글 제목 2]', tags: '#건프라 #도색', photoCount: 9 },
-        { id: 3, title: '[글 제목 3]', tags: '#밀리터리', photoCount: 4 },
-    ];
-
-    return { modelers, works, discordPosts };
-})();
-
-const clone = (v) => JSON.parse(JSON.stringify(v));
-
 // 로그인 상태면 본인 모델러 정보(없으면 null), 비로그인이면 undefined
 function pfLoadMe(loggedIn) {
     return loggedIn ? PortfolioApi.getMyProfile() : Promise.resolve(undefined);
@@ -223,12 +134,6 @@ function pfOpenDialog(dialog) {
     document.body.classList.add('pf-modal-open');
     (dialog.querySelector('[data-autofocus]') || dialog.querySelector('[data-close]'))?.focus();
 }
-
-// 공개 규칙: 모델러 페이지가 비공개면 그 모델러의 작품도 모두 안 보임, 작품은 각자 공개/비공개.
-// TODO(백엔드): 본인에게는 자기 비공개 페이지·작품도 보여야 함 → 서버가 로그인 memberId 기준으로 판단
-const isPublicModeler = (m) => m.visibility === 'PUBLIC';
-const isVisibleWork = (w) => w.visibility === 'PUBLIC'
-    && isPublicModeler(PF_SAMPLE.modelers.find((m) => m.id === w.modelerId));
 
 // ---------------------------------------------------------------------------
 // 서버 API ↔ 화면 데이터 변환. API는 enum 코드(GUNPLA), 화면은 라벨(건프라)을 쓴다
@@ -329,27 +234,99 @@ const PortfolioApi = {
         }).then(fromApiModeler);
     },
 
-    // ---- 아래는 작품 기능 구현 전까지 샘플 데이터 ----
+    // ---- 작품 ----
+
+    // 모델러 상세의 작품 목록 (최신순, 본인이면 비공개 포함)
     listWorks(modelerId) {
-        return Promise.resolve(clone(PF_SAMPLE.works.filter((w) => w.modelerId === Number(modelerId) && isVisibleWork(w))));
+        return pfFetchJson(`/api/portfolio/modelers/${encodeURIComponent(modelerId)}/works`)
+            .then((list) => list.map(fromApiWorkSummary));
     },
-    // 전체 작품 (최신 등록순, 공개만). 카드에 쓰는 모델러 닉네임/프로필 사진 포함
-    listAllWorks() {
-        return Promise.resolve(clone(PF_SAMPLE.works.filter(isVisibleWork).reverse().map((w) => {
-            const m = PF_SAMPLE.modelers.find((x) => x.id === w.modelerId);
-            return { ...w, modelerNickname: m.nickname, modelerAvatarUrl: m.avatarUrl };
-        })));
+    // 전체 작품 목록 한 페이지 (24개). filters 값은 화면 라벨, '전체'면 조건 없음
+    listAllWorks(filters = {}, page = 0) {
+        const params = new URLSearchParams({ page: String(page), sort: filters.sort || 'NEWEST' });
+        if (filters.keyword) params.set('keyword', filters.keyword);
+        const genre = pfCodeOf(PF_GENRE_CODES, filters.genre);
+        if (genre) params.set('genre', genre);
+        if (filters.sale === 'ON' || filters.sale === 'SOLD') params.set('sale', filters.sale);
+        return pfFetchJson(`/api/portfolio/works?${params}`).then((res) => ({
+            works: res.content.map(fromApiWorkSummary), totalCount: res.totalCount, hasNext: res.hasNext,
+        }));
     },
     getWork(id) {
-        const w = PF_SAMPLE.works.find((x) => x.id === Number(id));
-        return w ? Promise.resolve(clone(w)) : Promise.reject(new Error('작품을 찾을 수 없어요.'));
+        return pfFetchJson(`/api/portfolio/works/${encodeURIComponent(id)}`).then(fromApiWork);
     },
-    // #작품-갤러리 포럼에서 내가 쓴 글 (봇 연동 전 샘플)
+    /**
+     * 작품 등록(workId 없음) / 수정. photos는 화면 순서대로 { existingId } | { file } | { remoteUrl }.
+     * 새 파일은 브라우저에서 긴 변 2048px로 줄여서 보낸다 (요청 크기 제한, 서버도 리사이즈본만 저장)
+     */
+    async saveWork(workId, form, photos, coverIndex) {
+        const body = new FormData();
+        const refs = [];
+        let fileIndex = 0;
+        for (const p of photos) {
+            if (p.existingId) {
+                refs.push({ existingId: p.existingId });
+            } else if (p.file) {
+                body.append('files', await pfResizeForUpload(p.file), 'photo.jpg');
+                refs.push({ fileIndex: fileIndex++ });
+            } else {
+                refs.push({ url: p.remoteUrl });
+            }
+        }
+        const work = {
+            ...form,
+            genres: [...form.genres].map((label) => pfCodeOf(PF_GENRE_CODES, label)),
+            photos: refs,
+            coverIndex,
+        };
+        body.append('work', new Blob([JSON.stringify(work)], { type: 'application/json' }));
+        return pfFetchJson(workId ? `/api/portfolio/me/works/${workId}` : '/api/portfolio/me/works', {
+            method: workId ? 'PUT' : 'POST',
+            headers: { ...csrfHeader() },
+            body,
+        }).then(fromApiWork);
+    },
+    deleteWork(workId) {
+        return pfFetchJson(`/api/portfolio/me/works/${workId}`, { method: 'DELETE', headers: { ...csrfHeader() } });
+    },
+    // #작품-갤러리 포럼에서 내가 쓴 글: 봇 연동(2차) 전이라 비어 있음
     listMyDiscordPosts() {
-        return Promise.resolve(clone(PF_SAMPLE.discordPosts));
-    },
-    // 저장 API는 아직 없음 → 화면에서 안내 문구만 띄운다
-    notConnected() {
-        return Promise.reject(new Error('저장 기능은 아직 서버와 연결되지 않았어요. (화면 미리보기 단계)'));
+        return Promise.resolve([]);
     },
 };
+
+// 작품 API 응답 → 화면 형식 (장르 라벨, 판매 필드명: sale/price, 카드는 photos[0]에 대표 썸네일)
+function fromApiWorkSummary(w) {
+    return {
+        ...w,
+        genres: (w.genres || []).map((g) => PF_GENRE_CODES[g] || g),
+        sale: w.saleStatus,
+        price: w.salePrice,
+        photos: [w.coverThumbUrl],
+    };
+}
+
+function fromApiWork(w) {
+    return {
+        ...fromApiWorkSummary(w),
+        photos: w.photos.map((p) => p.imageUrl),
+        photoItems: w.photos, // 수정 화면용 { id, imageUrl, thumbUrl, cover }
+        coverIndex: Math.max(0, w.photos.findIndex((p) => p.cover)),
+    };
+}
+
+// 업로드 전 리사이즈: 긴 변 2048px 이하 JPEG. 이미 작으면 다시 인코딩만 (EXIF 회전은 브라우저가 반영)
+async function pfResizeForUpload(file, maxSize = 2048) {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const ratio = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * ratio);
+    canvas.height = Math.round(bitmap.height * ratio);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; // PNG 투명 배경 → 흰색 (JPEG는 투명 미지원)
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return new Promise((resolve, reject) => canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error('사진을 처리하지 못했어요.'))), 'image/jpeg', 0.9));
+}

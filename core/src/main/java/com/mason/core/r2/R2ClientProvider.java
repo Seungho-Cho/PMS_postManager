@@ -24,9 +24,10 @@ public class R2ClientProvider {
 
     /**
      * 객체 키 → 공개 URL 변환용 기준 주소. 목록처럼 여러 건을 변환할 때는 한 번만 읽어서 쓴다 (매번 설정 조회 방지).
+     * 설정이 아직 없으면 null (예외를 던지면 호출 측 트랜잭션이 rollback-only가 되므로 조회만 한다).
      */
     public String publicBaseUrl() {
-        return appConfigService.findByKey(PUBLIC_BASE_URL_KEY).getValue();
+        return appConfigService.findValue(PUBLIC_BASE_URL_KEY).orElse(null);
     }
 
     public R2Client getClient() {

@@ -443,7 +443,8 @@ a.pf-contact:hover { border-color: var(--color-primary); }
     text-align: left;
     cursor: pointer;
 }
-.pf-import-btn:hover { border-color: var(--color-primary); }
+.pf-import-btn:hover:not(:disabled) { border-color: var(--color-primary); }
+.pf-import-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .pf-import-btn.is-discord { border: 0; background: var(--color-primary-hover); color: #fff; }
 .pf-import-btn span span { display: block; }
 .pf-import-btn .pf-import-title { font-size: 15px; font-weight: 700; }

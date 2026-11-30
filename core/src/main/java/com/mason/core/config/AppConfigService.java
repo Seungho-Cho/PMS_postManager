@@ -1,6 +1,7 @@
 package com.mason.core.config;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.mason.core.config.entity.AppConfig;
 
@@ -30,6 +31,15 @@ public class AppConfigService {
     public AppConfig findByKey(String key) {
         return appConfigRepository.findById(key)
             .orElseThrow(() -> new EntityNotFoundException(key));
+    }
+
+    /**
+     * 없을 수도 있는 설정값 조회. 없으면 예외 대신 empty.
+     * (findByKey의 예외를 호출 측에서 잡아도, 트랜잭션 안에서 던져진 순간 바깥 트랜잭션이 rollback-only로 표시되어
+     *  커밋 시 UnexpectedRollbackException이 난다 → "없어도 되는" 조회는 이 메서드를 쓴다)
+     */
+    public Optional<String> findValue(String key) {
+        return appConfigRepository.findById(key).map(AppConfig::getValue);
     }
 
     @Transactional

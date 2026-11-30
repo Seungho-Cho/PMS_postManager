@@ -279,7 +279,7 @@ toggleGuideBtn.addEventListener('click', () => {
     toggleGuideBtn.setAttribute('aria-expanded', String(!guide.hidden));
 });
 mmzAddBtn.addEventListener('click', () => {
-    addPhotos(parseMmzLinks().map((url) => ({ source: 'MMZ', url })));
+    addPhotos(parseMmzLinks().map((url) => ({ source: 'MMZ', url, remoteUrl: url }))); // 서버가 원본을 내려받아 저장
     mmzLinks.value = '';
     closeModal(mmzModal);
 });
@@ -322,7 +322,30 @@ function renderSale() {
 forSaleInput.addEventListener('change', renderSale);
 priceHiddenInput.addEventListener('change', renderSale);
 
-// ---------- 등록 ----------
+// ---------- 등록 / 수정 ----------
+const workId = document.getElementById('page').dataset.workId || null; // 있으면 수정 모드
+const submitBtn = document.getElementById('submitBtn');
+const deleteBtn = document.getElementById('deleteBtn');
+const fieldValue = (id) => document.getElementById(id).value;
+
+function collectForm() {
+    const forSale = forSaleInput.checked;
+    return {
+        title: fieldValue('title').trim(),
+        genres: selectedGenres,
+        scale: fieldValue('scale'),
+        maker: fieldValue('maker'),
+        kitName: fieldValue('kitName'),
+        completedAt: fieldValue('completedAt'),
+        workPeriod: fieldValue('workPeriod'),
+        description: descInput.value,
+        visibility: form.querySelector('input[name="visibility"]:checked').value,
+        saleStatus: forSale ? form.querySelector('input[name="saleState"]:checked').value : 'NONE',
+        salePrice: forSale && salePriceInput.value ? Number(salePriceInput.value) : null,
+        priceHidden: forSale && priceHiddenInput.checked,
+    };
+}
+
 form.addEventListener('submit', (e) => {
     e.preventDefault();
     const title = document.getElementById('title');
@@ -332,8 +355,54 @@ form.addEventListener('submit', (e) => {
         return showMessage('작품명을 입력해 주세요.', 'error');
     }
     if (!selectedGenres.size) return showMessage('장르를 1개 이상 골라 주세요.', 'error');
-    PortfolioApi.notConnected().catch((err) => showMessage(err.message, 'info'));
+
+    submitBtn.disabled = true;
+    showMessage(`사진 ${photos.length}장을 올리는 중이에요… 잠시만 기다려 주세요.`, 'info');
+    const coverIndex = Math.max(0, photos.findIndex((p) => p.id === coverId));
+    PortfolioApi.saveWork(workId, collectForm(), photos, coverIndex)
+        .then((saved) => { location.href = `/portfolio/works/${saved.id}`; })
+        .catch((err) => {
+            showMessage(err.message, 'error');
+            submitBtn.disabled = false;
+        });
 });
+
+deleteBtn.addEventListener('click', () => {
+    if (!window.confirm('이 작품을 삭제할까요? 사진도 함께 지워지고 되돌릴 수 없어요.')) return;
+    deleteBtn.disabled = true;
+    PortfolioApi.deleteWork(workId)
+        .then(() => { location.href = document.getElementById('cancelLink').href; })
+        .catch((err) => {
+            showMessage(err.message, 'error');
+            deleteBtn.disabled = false;
+        });
+});
+
+// 수정 모드: 기존 작품을 불러와 채운다 (기존 사진은 existingId로 유지, 새 사진만 업로드)
+function fillForm(work) {
+    document.title = '작품 수정 · 회원 포트폴리오';
+    document.getElementById('pageTitle').textContent = '작품 수정';
+    submitBtn.textContent = '수정하기';
+    deleteBtn.hidden = false;
+    ['title', 'scale', 'maker', 'kitName', 'completedAt', 'workPeriod'].forEach((id) => {
+        document.getElementById(id).value = work[id] || '';
+    });
+    descInput.value = work.description || '';
+    descInput.dispatchEvent(new Event('input'));
+    work.genres.forEach((g) => selectedGenres.add(g));
+    form.querySelector(`input[name="visibility"][value="${work.visibility}"]`).checked = true;
+    forSaleInput.checked = work.saleStatus !== 'NONE';
+    if (forSaleInput.checked) {
+        form.querySelector(`input[name="saleState"][value="${work.saleStatus}"]`).checked = true;
+        priceHiddenInput.checked = work.priceHidden;
+    }
+    photos = work.photoItems.map((p) => ({ id: nextPhotoId++, existingId: p.id, url: p.thumbUrl }));
+    coverId = photos[work.coverIndex]?.id ?? null;
+    renderGenres();
+    renderPhotos();
+    renderSale();
+    if (forSaleInput.checked && work.salePrice != null) salePriceInput.value = work.salePrice;
+}
 
 PortfolioApi.getMyProfile().then((me) => {
     // 모델러 정보 등록 전에 주소로 직접 들어온 경우 → 등록 화면으로 (작품 목록에서는 안내 대화상자로 먼저 막음)
@@ -343,6 +412,16 @@ PortfolioApi.getMyProfile().then((me) => {
     }
     document.getElementById('backLink').href = `/portfolio/modelers/${me.id}`;
     document.getElementById('cancelLink').href = `/portfolio/modelers/${me.id}`;
+    if (!workId) return;
+    PortfolioApi.getWork(workId)
+        .then((work) => {
+            if (!work.mine) throw new Error('내 작품만 수정할 수 있어요.');
+            fillForm(work);
+        })
+        .catch((err) => {
+            showMessage(err.message, 'error');
+            submitBtn.disabled = true;
+        });
 });
 renderGenres();
 renderPhotos();

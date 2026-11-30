@@ -2,8 +2,6 @@ package com.mason.portfolio.common;
 
 import com.mason.core.r2.R2ClientProvider;
 
-import jakarta.persistence.EntityNotFoundException;
-
 import org.springframework.stereotype.Component;
 
 /**
@@ -21,11 +19,7 @@ public class ImageUrls {
 
     /** R2 설정이 아직 없으면(로컬 초기 상태 등) null → 이미지 없이 보여준다 */
     public String baseUrl() {
-        try {
-            return r2ClientProvider.publicBaseUrl();
-        } catch (EntityNotFoundException e) {
-            return null;
-        }
+        return r2ClientProvider.publicBaseUrl();
     }
 
     public static String of(String baseUrl, String key) {

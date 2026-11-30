@@ -46,6 +46,7 @@ function renderInfo(work, modeler) {
             <a href="/portfolio/modelers/${modeler.id}" class="pf-author-link">
                 ${pfAvatar(modeler.nickname, modeler.avatarUrl, 'pf-avatar-sm')}${escapeHtml(modeler.nickname)}
             </a>
+            ${work.mine ? `<a href="/portfolio/me/works/${work.id}/edit" class="pf-btn pf-btn-ghost" style="align-self: flex-start">작품 수정</a>` : ''}
         </div>
         <dl class="pf-spec">
             ${rows}
@@ -101,6 +102,7 @@ PortfolioApi.getWork(workId)
         backLink.href = `/portfolio/modelers/${modeler.id}`;
         backLink.textContent = `← ${modeler.nickname}의 포트폴리오`;
         photos = work.photos.length ? work.photos : [null];
+        current = work.coverIndex || 0; // 첫 화면은 대표 사진
         renderGallery();
         renderInfo(work, modeler);
         renderOtherWorks(list);

@@ -1,5 +1,4 @@
-// 전체 작품 목록: 검색(작품명·키트명·모델러 닉네임) + 판매/정렬 select + 장르 칩 + 더 보기(24개씩)
-const PAGE_SIZE = 24;
+// 전체 작품 목록: 검색(작품명·키트명·모델러 닉네임) + 판매/정렬 select + 장르 칩 + 더 보기(서버 페이지 24개씩)
 const ALL_GENRES = '전체';
 
 const searchInput = document.getElementById('q');
@@ -11,9 +10,9 @@ const resultCount = document.getElementById('resultCount');
 const emptyMessage = document.getElementById('emptyMessage');
 const moreBtn = document.getElementById('moreBtn');
 
-let works = [];          // 최신순으로 받은 전체 목록
+let works = [];          // 지금까지 불러온 작품 (더 보기로 누적)
 let selectedGenre = ALL_GENRES;
-let visibleCount = PAGE_SIZE;
+let currentPage = 0;
 
 function renderGenreChips() {
     genreChips.innerHTML = pfChips([ALL_GENRES, ...PF_GENRES], new Set([selectedGenre]));
@@ -33,29 +32,39 @@ function renderCard(w) {
         </a>`;
 }
 
-function filtered() {
-    const keyword = searchInput.value.trim().toLowerCase();
-    const sale = saleSelect.value;
-    const list = works.filter((w) =>
-        (selectedGenre === ALL_GENRES || w.genres.includes(selectedGenre))
-        && (sale === 'ALL' || w.sale === sale)
-        && (!keyword || [w.title, w.kitName, w.modelerNickname].join(' ').toLowerCase().includes(keyword)));
-    return sortSelect.value === 'OLDEST' ? list.reverse() : list;
+let requestSeq = 0;
+let keywordTimer = null;
+
+// 서버에서 검색·필터·정렬·페이지(24개) 처리. append면 '더 보기'로 이어 붙임, 아니면 첫 페이지부터 다시
+function load(append) {
+    const seq = ++requestSeq;
+    const page = append ? currentPage + 1 : 0;
+    moreBtn.disabled = true;
+    PortfolioApi.listAllWorks({
+        keyword: searchInput.value.trim(),
+        genre: selectedGenre,
+        sale: saleSelect.value,
+        sort: sortSelect.value,
+    }, page)
+        .then((res) => {
+            if (seq !== requestSeq) return; // 늦게 도착한 이전 요청 결과는 버림
+            currentPage = page;
+            works = append ? works.concat(res.works) : res.works;
+            workGrid.innerHTML = works.map(renderCard).join('');
+            resultCount.textContent = res.totalCount;
+            emptyMessage.textContent = '조건에 맞는 작품이 아직 없어요.';
+            emptyMessage.hidden = works.length > 0;
+            moreBtn.hidden = !res.hasNext;
+        })
+        .catch((err) => {
+            if (seq !== requestSeq) return;
+            emptyMessage.textContent = err.message;
+            emptyMessage.hidden = false;
+        })
+        .finally(() => { moreBtn.disabled = false; });
 }
 
-function render() {
-    const list = filtered();
-    workGrid.innerHTML = list.slice(0, visibleCount).map(renderCard).join('');
-    resultCount.textContent = list.length;
-    emptyMessage.hidden = list.length > 0;
-    moreBtn.hidden = list.length <= visibleCount;
-}
-
-// 조건이 바뀌면 첫 페이지부터 다시
-function resetAndRender() {
-    visibleCount = PAGE_SIZE;
-    render();
-}
+const resetAndRender = () => load(false);
 
 genreChips.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-chip]');
@@ -64,13 +73,13 @@ genreChips.addEventListener('click', (e) => {
     renderGenreChips();
     resetAndRender();
 });
-searchInput.addEventListener('input', resetAndRender);
+searchInput.addEventListener('input', () => {
+    clearTimeout(keywordTimer);
+    keywordTimer = setTimeout(resetAndRender, 250);
+});
 saleSelect.addEventListener('change', resetAndRender);
 sortSelect.addEventListener('change', resetAndRender);
-moreBtn.addEventListener('click', () => {
-    visibleCount += PAGE_SIZE;
-    render();
-});
+moreBtn.addEventListener('click', () => load(true));
 
 renderGenreChips();
 
@@ -88,12 +97,4 @@ pfLoadMe(document.getElementById('page').dataset.loggedIn === 'true').then((me) 
     });
 });
 
-PortfolioApi.listAllWorks()
-    .then((list) => {
-        works = list;
-        render();
-    })
-    .catch((err) => {
-        emptyMessage.textContent = err.message;
-        emptyMessage.hidden = false;
-    });
+load(false);

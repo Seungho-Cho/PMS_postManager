@@ -43,4 +43,11 @@ public class PortfolioViewController {
     public String workNew() {
         return "portfolio/work-new";
     }
+
+    /** 작품 수정: 등록 화면을 수정 모드로 재사용 (본인 작품인지는 API가 검사) */
+    @GetMapping("/portfolio/me/works/{id}/edit")
+    public String workEdit(@PathVariable Long id, Model model) {
+        model.addAttribute("workId", id);
+        return "portfolio/work-new";
+    }
 }

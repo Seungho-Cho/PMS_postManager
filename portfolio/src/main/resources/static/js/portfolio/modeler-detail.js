@@ -104,7 +104,7 @@ function renderWorks() {
         <a href="/portfolio/works/${w.id}" class="pf-work-card">
             <span class="pf-work-thumb">${pfImg(w.photos[0], w.title)}</span>
             <span class="pf-work-info">
-                <span class="pf-work-title">${escapeHtml(w.title)}</span>
+                <span class="pf-work-title">${escapeHtml(w.title)}${w.visibility === 'PRIVATE' ? ' <span class="pf-tag">비공개</span>' : ''}</span>
                 ${pfTags(w.genres)}
                 <span class="pf-work-meta">${escapeHtml(pfWorkMeta(w))}</span>
                 ${pfSale(w)}
