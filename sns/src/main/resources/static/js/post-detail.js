@@ -13,6 +13,7 @@ const saveDraftBtn = document.getElementById('saveDraftBtn');
 const scheduleBtn = document.getElementById('scheduleBtn');
 const deleteBtn = document.getElementById('deleteBtn');
 const suggestTagsBtn = document.getElementById('suggestTagsBtn');
+const xLengthCounter = document.getElementById('xLengthCounter');
 
 const previewBtn = document.getElementById('previewBtn');
 const previewModal = document.getElementById('previewModal');
@@ -236,6 +237,7 @@ async function loadPost() {
     makerXIdInput.value = post.makerXId ?? '';
     renderPhotos(post.photos);
     autoGrowCaption();
+    updateXLengthCounter();
 }
 
 async function handleSave(status) {
@@ -305,16 +307,66 @@ async function handleSuggestTags() {
             ? `${captionInput.value.trim()}\n\n${tagLine}`
             : tagLine;
         autoGrowCaption();
+        updateXLengthCounter();
     } finally {
         startSuggestTagsCooldown();
     }
+}
+
+// X 무료 계정 상한. X는 글자를 가중치로 센다(twitter-text 규칙): 라틴 등 일부 범위만 1, 한글·한자 등은 2,
+// 링크는 길이와 무관하게 23, 이모지는 2.
+const X_MAX_WEIGHTED_LENGTH = 280;
+const X_URL_LENGTH = 23;
+const X_EMOJI_LENGTH = 2;
+const X_URL_PATTERN = /https?:\/\/\S+/g;
+const X_EMOJI_PATTERN = /\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}️]*(?:‍\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}️]*)*/gu;
+
+function isXSingleWeight(codePoint) {
+    return codePoint <= 0x10FF
+        || (codePoint >= 0x2000 && codePoint <= 0x200D)
+        || (codePoint >= 0x2010 && codePoint <= 0x201F)
+        || (codePoint >= 0x2032 && codePoint <= 0x2037);
+}
+
+function xWeightedLength(text) {
+    let length = 0;
+    const rest = text.normalize('NFC')
+        .replace(X_URL_PATTERN, () => { length += X_URL_LENGTH; return ''; })
+        .replace(X_EMOJI_PATTERN, () => { length += X_EMOJI_LENGTH; return ''; });
+    for (const ch of rest) {
+        length += isXSingleWeight(ch.codePointAt(0)) ? 1 : 2;
+    }
+    return length;
+}
+
+// 실제 발행 문구(제목·크레딧·캡션 조합)는 서버 포맷터가 만들므로 같은 API로 받아서 센다.
+async function fetchXLength() {
+    return xWeightedLength(await fetchFormattedCaption('x'));
+}
+
+async function updateXLengthCounter() {
+    const length = await fetchXLength();
+    xLengthCounter.textContent = `X ${length} / ${X_MAX_WEIGHTED_LENGTH}`;
+    xLengthCounter.classList.toggle('is-over', length > X_MAX_WEIGHTED_LENGTH);
+}
+
+let xLengthTimer = null;
+function scheduleXLengthUpdate() {
+    clearTimeout(xLengthTimer);
+    xLengthTimer = setTimeout(updateXLengthCounter, 400);
 }
 
 function hasHashtag(text) {
     return /#\S+/.test(text);
 }
 
-function handleSchedule() {
+async function handleSchedule() {
+    clearError();
+    const xLength = await fetchXLength();
+    if (xLength > X_MAX_WEIGHTED_LENGTH) {
+        showError(`X 글자 수가 ${xLength}자로 ${X_MAX_WEIGHTED_LENGTH}자를 넘어 예약할 수 없습니다. 제목·설명·태그를 줄여 주세요. (한글·이모지 2자, 링크 23자)`);
+        return;
+    }
     if (!hasHashtag(captionInput.value)) {
         const proceedAnyway = window.confirm(
             '본문에 태그(#)가 없습니다. "✨ AI 태그 추천" 버튼으로 태그를 추가하는 것을 추천합니다.\n태그 없이 예약을 진행하시겠습니까?'
@@ -362,6 +414,9 @@ previewTabs.forEach((tab) => {
 suggestTagsBtn.addEventListener('click', handleSuggestTags);
 saveDraftBtn.addEventListener('click', () => handleSave('DRAFT'));
 scheduleBtn.addEventListener('click', handleSchedule);
+[titleInput, captionInput, makerNameInput, makerXIdInput].forEach((input) => {
+    input.addEventListener('input', scheduleXLengthUpdate);
+});
 deleteBtn.addEventListener('click', handleDelete);
 
 loadPost();

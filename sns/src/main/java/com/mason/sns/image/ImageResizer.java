@@ -64,10 +64,11 @@ public class ImageResizer {
         int paddedWidth = width;
         int paddedHeight = height;
 
+        // 반올림하면 경계를 살짝 넘을 수 있어(예: 1080/round(565.4)=1.9115) 올림으로 항상 범위 안쪽을 보장
         if (ratio < INSTAGRAM_MIN_RATIO) {
-            paddedWidth = (int) Math.round(height * INSTAGRAM_MIN_RATIO);
+            paddedWidth = (int) Math.ceil(height * INSTAGRAM_MIN_RATIO);
         } else if (ratio > INSTAGRAM_MAX_RATIO) {
-            paddedHeight = (int) Math.round(width / INSTAGRAM_MAX_RATIO);
+            paddedHeight = (int) Math.ceil(width / INSTAGRAM_MAX_RATIO);
         } else {
             return image;
         }
