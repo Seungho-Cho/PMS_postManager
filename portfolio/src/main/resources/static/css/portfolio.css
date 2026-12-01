@@ -112,7 +112,7 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
     cursor: pointer;
     transition: border-color var(--transition-fast), background var(--transition-fast);
 }
-.pf-choice-card:has(input:checked) { border-color: var(--color-text); background: var(--color-surface-muted); }
+.pf-choice-card:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-soft); }
 .pf-choice-card input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--color-primary); }
 .pf-choice-text { display: flex; flex-direction: column; gap: 2px; }
 .pf-choice-title { font-size: 15px; font-weight: 700; }
@@ -154,9 +154,9 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
 }
 .pf-btn:disabled { opacity: 0.5; cursor: default; }
 .pf-btn-lg { height: 48px; padding: 0 22px; font-size: 15px; }
-.pf-btn-primary { border: 0; background: var(--gradient-accent); color: #fff; box-shadow: 0 2px 10px rgba(88, 101, 242, 0.28); }
-.pf-btn-primary:hover:not(:disabled) { filter: brightness(1.08); color: #fff; }
-.pf-btn-ghost { border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); }
+.pf-btn-primary { border: 0; background: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--shadow-primary); transition: background var(--transition-fast), box-shadow var(--transition-fast); }
+.pf-btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); color: var(--color-on-primary); box-shadow: var(--shadow-primary-hover); }
+.pf-btn-ghost { border: 1px solid var(--color-border-strong); background: var(--color-surface); color: var(--color-text); }
 .pf-btn-ghost:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); }
 .pf-btn-dashed { border: 1px dashed var(--color-text-faint); background: transparent; color: var(--color-text); align-self: flex-start; }
 .pf-btn-icon { width: 44px; padding: 0; flex: none; }
@@ -180,7 +180,7 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
     transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 .pf-chip:hover { border-color: var(--color-primary); }
-.pf-chip[aria-pressed="true"] { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); font-weight: 700; }
+.pf-chip[aria-pressed="true"] { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); font-weight: 700; }
 
 /* 작은 태그 */
 .pf-tags { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -189,9 +189,9 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
     font-weight: 500;
     padding: 3px 8px;
     border-radius: 4px;
-    background: var(--color-surface-muted);
-    border: 1px solid var(--color-border);
-    color: var(--color-text-muted);
+    background: var(--color-primary-soft);
+    border: 1px solid transparent;
+    color: var(--color-primary-hover);
 }
 
 /* 의뢰 상태 / 판매 배지 */
@@ -260,7 +260,7 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
     color: var(--color-text);
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
 }
-.pf-modeler-card:hover { border-color: var(--color-primary); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.pf-modeler-card:hover { border-color: color-mix(in srgb, var(--color-primary) 55%, transparent); box-shadow: var(--shadow-lg); transform: translateY(-3px); }
 /* 썸네일: 대표작 1 + 최근작 2 (작품 수에 따라 1장 / 반반 / 1+2) */
 .pf-cover { aspect-ratio: 4 / 3; display: grid; gap: 2px; grid-template-rows: 1fr 1fr; background: var(--color-surface); }
 .pf-cover-1 { grid-template-columns: 1fr; }
@@ -300,6 +300,18 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
 .pf-subheading { margin: 0; font-size: 20px; font-weight: 800; }
 .pf-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .pf-section-head h2 { margin: 0; font-size: 24px; font-weight: 800; }
+.pf-section-head .pf-subheading { font-size: 20px; }
+/* 섹션 제목 오른쪽 '전체 보기 →' 링크 */
+.pf-more-link {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    text-decoration: none;
+}
+.pf-more-link:hover { color: var(--color-primary); }
 .pf-work-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
 .pf-work-grid-sm { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .pf-work-grid-loose { gap: 24px 16px; }
@@ -309,7 +321,7 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
 .pf-more-btn { align-self: center; border-radius: 999px; padding: 0 28px; }
 .pf-work-card { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: var(--color-text); }
 .pf-work-thumb { aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--color-border); transition: border-color var(--transition-fast); }
-.pf-work-card:hover .pf-work-thumb { border-color: var(--color-primary); }
+.pf-work-card:hover .pf-work-thumb { border-color: var(--color-primary); box-shadow: var(--shadow-md); }
 .pf-work-info { display: flex; flex-direction: column; gap: 6px; }
 .pf-work-title { font-size: 15px; font-weight: 700; }
 .pf-work-meta { font-size: 13px; color: var(--color-text-muted); }
@@ -476,7 +488,7 @@ a.pf-contact:hover { border-color: var(--color-primary); }
 .pf-viewer-thumb[aria-current="true"] { border-color: #ecedef; opacity: 1; }
 .pf-work-aside { flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
 .pf-work-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.pf-work-title-row h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+.pf-work-title-row h1 { margin: 0; font-size: 30px; font-weight: 900; letter-spacing: -0.02em; }
 .pf-copy-wrap { position: relative; flex: none; }
 .pf-copy-btn { border-radius: 999px; }
 .pf-copy-btn.is-copied { border-color: var(--color-success); background: var(--color-success-soft); color: var(--color-success); }
@@ -509,6 +521,42 @@ a.pf-contact:hover { border-color: var(--color-primary); }
 }
 .pf-spec dt { color: var(--color-text-muted); }
 .pf-spec dd { margin: 0; }
+
+/* 작품 관련 링크: 상세(카드 목록) / 등록(주소·제목·삭제 행) */
+.pf-ext-links { display: flex; flex-direction: column; gap: 8px; }
+.pf-ext-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px 14px;
+    box-sizing: border-box;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    color: var(--color-text);
+    text-decoration: none;
+    transition: border-color var(--transition-fast);
+}
+.pf-ext-link:hover { border-color: var(--color-primary); }
+.pf-ext-link > svg { flex: none; color: var(--color-text-muted); }
+.pf-ext-link-site {
+    flex: none;
+    min-width: 44px;
+    padding: 3px 8px;
+    box-sizing: border-box;
+    border-radius: 4px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-hover);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+.pf-ext-link-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pf-ext-link-title, .pf-ext-link-host { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-ext-link-title { font-size: 14px; font-weight: 700; }
+.pf-ext-link-host { font-size: 12px; color: var(--color-text-muted); }
+.pf-link-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
 
 /* ---------- 정보 수정 ---------- */
 .pf-avatar-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
@@ -557,7 +605,7 @@ a.pf-contact:hover { border-color: var(--color-primary); }
 }
 .pf-import-btn:hover:not(:disabled) { border-color: var(--color-primary); }
 .pf-import-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.pf-import-btn.is-discord { border: 0; background: var(--color-primary-hover); color: #fff; }
+.pf-import-btn.is-discord { border: 0; background: var(--color-discord); color: #fff; }
 .pf-import-btn span span { display: block; }
 .pf-import-btn .pf-import-title { font-size: 15px; font-weight: 700; }
 .pf-import-btn .pf-import-desc { font-size: 12px; opacity: 0.85; }
@@ -599,7 +647,7 @@ a.pf-contact:hover { border-color: var(--color-primary); }
     padding: 2px 7px;
     border-radius: 4px;
     background: var(--color-primary);
-    color: #fff;
+    color: var(--color-on-primary);
     font-size: 11px;
     font-weight: 700;
 }
@@ -691,7 +739,7 @@ body.pf-modal-open { overflow: hidden; }
     height: 18px;
     border-radius: 5px;
     background: var(--color-primary);
-    color: #fff;
+    color: var(--color-on-primary);
     font-size: 12px;
     font-weight: 900;
     display: flex;
@@ -708,6 +756,10 @@ body.pf-modal-open { overflow: hidden; }
     .pf-grid-2 { grid-template-columns: 1fr; }
     .pf-award-row { grid-template-columns: 72px minmax(0, 1fr) 44px; }
     .pf-award-row > :nth-child(3) { grid-column: 2 / 3; }
+    /* 관련 링크 행: 주소 + 삭제 / 아래 줄에 제목 */
+    .pf-link-row { grid-template-columns: minmax(0, 1fr) 44px; }
+    .pf-link-row > :nth-child(2) { grid-row: 2; grid-column: 1; }
+    .pf-link-row > :nth-child(3) { grid-row: 1; grid-column: 2; }
     .pf-price-edit-row { grid-template-columns: minmax(0, 1fr) 110px 44px; row-gap: 8px; }
     .pf-price-edit-row > :nth-child(3) { grid-column: 1 / 3; }
     .pf-price-edit-head { display: none; }

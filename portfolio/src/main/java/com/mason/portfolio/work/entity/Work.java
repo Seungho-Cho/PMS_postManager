@@ -30,6 +30,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 
 import lombok.AccessLevel;
@@ -47,6 +48,7 @@ import lombok.NoArgsConstructor;
 public class Work {
 
     public static final int MAX_PHOTOS = 30;
+    public static final int MAX_LINKS = 10;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -106,6 +108,12 @@ public class Work {
     @OneToMany(mappedBy = "work", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder ASC")
     private List<WorkPhoto> photos = new ArrayList<>();
+
+    /** 관련 링크 (입력 순서 = sort_order) */
+    @ElementCollection
+    @CollectionTable(name = "work_links", joinColumns = @JoinColumn(name = "work_id"))
+    @OrderColumn(name = "sort_order")
+    private List<WorkLink> links = new ArrayList<>();
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
@@ -181,6 +189,16 @@ public class Work {
         this.photos.sort((a, b) -> Integer.compare(a.getSortOrder(), b.getSortOrder()));
         touch();
         return removed;
+    }
+
+    /** 관련 링크 전체 교체 (화면 순서 그대로) */
+    public void replaceLinks(List<WorkLink> links) {
+        if (links.size() > MAX_LINKS) {
+            throw new IllegalArgumentException("관련 링크는 최대 " + MAX_LINKS + "개까지 넣을 수 있어요.");
+        }
+        this.links.clear();
+        this.links.addAll(links);
+        touch();
     }
 
     public WorkPhoto getCoverPhoto() {

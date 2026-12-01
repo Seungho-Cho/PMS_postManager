@@ -18,6 +18,7 @@ import com.mason.portfolio.work.dto.WorkRequest;
 import com.mason.portfolio.work.dto.WorkResponse;
 import com.mason.portfolio.work.dto.WorkSummaryResponse;
 import com.mason.portfolio.work.entity.Work;
+import com.mason.portfolio.work.entity.WorkLink;
 import com.mason.portfolio.work.entity.WorkPhoto;
 import com.mason.portfolio.work.repository.WorkRepository;
 import com.mason.portfolio.work.repository.WorkSearchCondition;
@@ -96,6 +97,7 @@ public class WorkService {
             .orElseThrow(() -> new EntityNotFoundException("모델러 정보를 먼저 등록해 주세요."));
         Work work = new Work(modeler);
         work.updateInfo(toInfo(request));
+        work.replaceLinks(toLinks(request.links()));
         work.replacePhotos(resolvePhotos(memberId, request, files, Map.of()), request.coverIndex());
         return WorkResponse.of(workRepository.save(work), imageUrls.baseUrl(), true);
     }
@@ -104,6 +106,7 @@ public class WorkService {
     public WorkResponse update(Long memberId, Long workId, WorkRequest request, List<MultipartFile> files) {
         Work work = findMine(memberId, workId);
         work.updateInfo(toInfo(request));
+        work.replaceLinks(toLinks(request.links()));
         Map<Long, WorkPhoto> existing = work.getPhotos().stream()
             .collect(Collectors.toMap(WorkPhoto::getId, Function.identity()));
         List<WorkPhoto> removed = work.replacePhotos(resolvePhotos(memberId, request, files, existing), request.coverIndex());
@@ -169,6 +172,13 @@ public class WorkService {
             parseYearMonth(r.completedAt()), trimToNull(r.workPeriod()), trimToNull(r.description()),
             r.visibility(), r.saleStatus(), r.salePrice(), r.priceHidden()
         );
+    }
+
+    private static List<WorkLink> toLinks(List<WorkRequest.LinkRequest> links) {
+        if (links == null) {
+            return List.of();
+        }
+        return links.stream().map(l -> new WorkLink(l.url(), trimToNull(l.title()))).toList();
     }
 
     /** "2026.11" / "2026-11" / "2026.1" → YearMonth */

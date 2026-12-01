@@ -17,6 +17,7 @@
             <nav class="nav-menu">
                 <a href="/portfolio" class="nav-link">모델러</a>
                 <a href="/portfolio/works" class="nav-link">작품</a>
+                <a href="/about" class="nav-link">동호회 소개</a>
                 <a th:if="${username}" href="/posts" class="nav-link">포스트 관리</a>
                 <div class="nav-dropdown" th:if="${username != null and customMenuItems != null and !customMenuItems.isEmpty()}">
                     <button type="button" class="nav-link nav-dropdown-trigger">바로가기 ▾</button>
@@ -44,9 +45,6 @@
                         <button type="submit" class="logout-btn">로그아웃</button>
                     </form>
                 </div>
-                <a th:unless="${username}" th:href="@{/oauth2/authorization/discord}" class="login-btn">
-                    Discord로 로그인
-                </a>
                 <a th:if="${username}" href="/admin/configs" class="icon-btn" aria-label="설정 관리" title="설정 관리">⚙️</a>
             </div>
         </div>
@@ -68,8 +66,8 @@
 
 <footer th:fragment="footer" class="site-footer">
     <div class="site-footer-inner">
-        <span class="footer-brand"><strong>PLAMASON</strong></span>
-        <span class="footer-credit">&copy; 2026 Seungho Cho. All rights reserved.</span>
+        <span class="footer-brand"><strong>PLAMASON</strong> &copy; 2026 Plamason. All photos &copy; their respective modelers.</span>
+        <a th:unless="${username}" th:href="@{/oauth2/authorization/discord}" class="footer-login">회원 로그인</a>
     </div>
 </footer>
 </body>

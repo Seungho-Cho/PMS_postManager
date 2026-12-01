@@ -14,6 +14,12 @@ public class HomeController {
         return "index";
     }
 
+    /** 동호회 소개 (비로그인 공개) */
+    @GetMapping("/about")
+    public String about() {
+        return "about";
+    }
+
     @GetMapping("/login-required")
     public String loginRequired() {
         return "login-required";

@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -107,6 +108,40 @@ class WorkApiIntegrationTest extends PortfolioIntegrationTestBase {
 
             // 사진 2장 × (표시용 + 썸네일)
             verify(r2Client, times(4)).upload(argThat(k -> k.startsWith("member/" + alice + "/works/")), any(byte[].class), eq("image/jpeg"));
+        }
+
+        @Test
+        void 관련_링크는_순서대로_저장되고_빈_제목은_null이며_수정하면_통째로_바뀐다() throws Exception {
+            String json = workJson("작품", "\"GUNPLA\"", "", "PUBLIC", "NONE", "{\"fileIndex\": 0}", 0)
+                .replace("\"coverIndex\"", """
+                    "links": [{"url": "https://www.mmzone.co.kr/view?id=1", "title": "  "},
+                              {"url": "https://blog.naver.com/me/1", "title": "작업기 1편"}], "coverIndex\"""");
+            String body = create(alice, json, 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.links[*].url", contains("https://www.mmzone.co.kr/view?id=1", "https://blog.naver.com/me/1")))
+                .andExpect(jsonPath("$.links[0].title").doesNotExist())
+                .andExpect(jsonPath("$.links[1].title").value("작업기 1편"))
+                .andReturn().getResponse().getContentAsString();
+            long workId = ((Number) JsonPath.read(body, "$.id")).longValue();
+            long photoId = ((Number) JsonPath.read(body, "$.photos[0].id")).longValue();
+
+            String update = workJson("작품", "\"GUNPLA\"", "", "PUBLIC", "NONE", "{\"existingId\": %d}".formatted(photoId), 0)
+                .replace("\"coverIndex\"", "\"links\": [{\"url\": \"https://x.com/me/status/1\", \"title\": null}], \"coverIndex\"");
+            mockMvc.perform(multipart(HttpMethod.PUT, "/api/portfolio/me/works/" + workId)
+                    .file(workPart(update)).with(loginAs(alice)).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.links[*].url", contains("https://x.com/me/status/1")));
+        }
+
+        @Test
+        void http가_아닌_관련_링크는_업로드하지_않고_400() throws Exception {
+            String json = workJson("작품", "\"GUNPLA\"", "", "PUBLIC", "NONE", "{\"fileIndex\": 0}", 0)
+                .replace("\"coverIndex\"", "\"links\": [{\"url\": \"javascript:alert(1)\"}], \"coverIndex\"");
+            create(alice, json, 1)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("관련 링크는 http:// 또는 https://로 시작하는 주소만 넣을 수 있어요."));
+
+            verify(r2Client, never()).upload(any(), any(byte[].class), any());
         }
 
         @Test

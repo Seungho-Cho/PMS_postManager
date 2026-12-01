@@ -30,6 +30,7 @@ public record WorkResponse(
     Integer salePrice,
     boolean priceHidden,
     List<Photo> photos,
+    List<Link> links,
     Long modelerId,
     String modelerNickname,
     String modelerAvatarUrl,
@@ -45,11 +46,16 @@ public record WorkResponse(
             w.getPhotos().stream()
                 .map(p -> new Photo(p.getId(), ImageUrls.of(baseUrl, p.getImageKey()), ImageUrls.of(baseUrl, p.getThumbKey()), p.isCover()))
                 .toList(),
+            w.getLinks().stream().map(l -> new Link(l.getUrl(), l.getTitle())).toList(),
             w.getModeler().getId(), w.getModeler().getNickname(), ImageUrls.of(baseUrl, w.getModeler().getAvatarKey()),
             mine
         );
     }
 
     public record Photo(Long id, String imageUrl, String thumbUrl, boolean cover) {
+    }
+
+    /** @param title 입력하지 않았으면 null */
+    public record Link(String url, String title) {
     }
 }

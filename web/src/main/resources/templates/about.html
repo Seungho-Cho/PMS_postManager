@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>동호회 소개 · 프라메이슨</title>
+    <th:block th:replace="~{fragments/layout :: themeInit}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body>
+<div class="sticky-top">
+    <header th:replace="~{fragments/layout :: header(${username}, ${currentDiscordIcon}, ${currentDiscordId})}"></header>
+</div>
+
+<!-- [ ] 표시는 운영진이 채울 자리 -->
+<main class="about">
+    <section class="about-intro" aria-labelledby="aboutTitle">
+        <span class="home-eyebrow">ABOUT PLAMASON</span>
+        <h1 id="aboutTitle">만들고, 보여 주고,<br>같이 이야기하는 프라모델 동호회</h1>
+        <p>프라메이슨은 디스코드를 중심으로 모인 프라모델 동호회예요. 건프라부터 AFV, 함선, 항공기, 피규어, 디오라마까지 장르에 상관없이 각자 만든 작품을 나누고, 작업 방법과 자료를 공유하고, 전시에도 함께 참여해요. [동호회를 만든 계기나 분위기 한두 문장]</p>
+    </section>
+
+    <section class="about-stats" aria-label="동호회 현황">
+        <div class="about-stat"><span class="about-stat-value">[YYYY]</span><span class="about-stat-label">활동 시작</span></div>
+        <div class="about-stat"><span class="about-stat-value">[N]명</span><span class="about-stat-label">디스코드 회원</span></div>
+        <div class="about-stat"><span class="about-stat-value"><span id="modelerCount">-</span>명</span><span class="about-stat-label">포트폴리오 모델러</span></div>
+        <div class="about-stat"><span class="about-stat-value"><span id="workCount">-</span>점</span><span class="about-stat-label">등록된 작품</span></div>
+    </section>
+
+    <section class="about-channels" aria-labelledby="channelTitle">
+        <h2 id="channelTitle">공식 채널</h2>
+        <div class="about-channel-list">
+            <a href="https://www.instagram.com/team_plamason/" target="_blank" rel="noopener" class="about-channel">
+                <span class="about-channel-label">Instagram</span>
+                <span class="about-channel-handle">@team_plamason ↗</span>
+                <span class="about-channel-desc">회원 작품을 매일 소개해요</span>
+            </a>
+            <a href="https://x.com/Team_Plamason" target="_blank" rel="noopener" class="about-channel">
+                <span class="about-channel-label">X</span>
+                <span class="about-channel-handle">@Team_Plamason ↗</span>
+                <span class="about-channel-desc">회원 작품과 소식을 올려요</span>
+            </a>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script th:src="@{/js/theme.js}"></script>
+<script th:src="@{/js/nav-dropdown.js}"></script>
+<script th:src="@{/js/portfolio/common.js}"></script>
+<script th:src="@{/js/about.js}"></script>
+</body>
+</html>

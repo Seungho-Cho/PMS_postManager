@@ -194,7 +194,7 @@ function discordNotice(container, text) {
 
 function renderDiscordPosts() {
     if (!discordPosts.length) {
-        discordNotice(discordPostList, '#작품-갤러리에 내가 쓴 글이 없어요.');
+        discordNotice(discordPostList, '#작업/완성사진에 내가 쓴 글이 없어요.');
     } else {
         discordPostList.innerHTML = discordPosts.map((p) => `
             <button type="button" class="pf-post-option" role="option" data-post="${escapeHtml(p.id)}" aria-selected="${p.id === discordSelected?.id}">
@@ -390,6 +390,35 @@ descInput.addEventListener('input', () => {
     document.getElementById('descCounter').textContent = `${descInput.value.length} / 2000`;
 });
 
+// ---------- 관련 링크: 행 추가/삭제 (주소가 빈 행은 저장하지 않음) ----------
+const linkList = document.getElementById('linkList');
+const addLinkBtn = document.getElementById('addLinkBtn');
+let links = [{ url: '', title: '' }];
+
+function renderLinks() {
+    linkList.innerHTML = links.map((l, i) => `
+        <div class="pf-link-row" data-index="${i}">
+            <input type="url" class="pf-input" data-field="url" aria-label="링크 주소" placeholder="https://" maxlength="500" pattern="https?://\\S+" value="${escapeHtml(l.url)}">
+            <input type="text" class="pf-input" data-field="title" aria-label="링크 제목" placeholder="제목 (예: 작업기 1편)" maxlength="100" value="${escapeHtml(l.title)}">
+            <button type="button" class="pf-btn pf-btn-ghost pf-btn-icon" data-action="remove" aria-label="링크 삭제">✕</button>
+        </div>`).join('');
+    addLinkBtn.hidden = links.length >= PF_MAX_WORK_LINKS;
+}
+linkList.addEventListener('input', (e) => {
+    const row = e.target.closest('[data-index]');
+    if (row && e.target.dataset.field) links[row.dataset.index][e.target.dataset.field] = e.target.value;
+});
+linkList.addEventListener('click', (e) => {
+    if (e.target.dataset.action !== 'remove') return;
+    links.splice(Number(e.target.closest('[data-index]').dataset.index), 1);
+    renderLinks();
+});
+addLinkBtn.addEventListener('click', () => {
+    links.push({ url: '', title: '' });
+    renderLinks();
+    linkList.lastElementChild.querySelector('input').focus();
+});
+
 // ---------- 판매: 체크 해제 시 가격·상태 비활성화하고 값 비움 ----------
 function renderSale() {
     const forSale = forSaleInput.checked;
@@ -434,6 +463,9 @@ function collectForm() {
         saleStatus: forSale ? form.querySelector('input[name="saleState"]:checked').value : 'NONE',
         salePrice: forSale && salePriceInput.value ? Number(salePriceInput.value) : null,
         priceHidden: forSale && priceHiddenInput.checked,
+        links: links
+            .map((l) => ({ url: l.url.trim(), title: l.title.trim() }))
+            .filter((l) => l.url),
     };
 }
 
@@ -446,6 +478,11 @@ form.addEventListener('submit', (e) => {
         return showMessage('작품명을 입력해 주세요.', 'error');
     }
     if (!selectedGenres.size) return showMessage('장르를 1개 이상 골라 주세요.', 'error');
+    const badLink = linkList.querySelector('input[data-field="url"]:invalid');
+    if (badLink) {
+        badLink.focus();
+        return showMessage('관련 링크는 http:// 또는 https://로 시작하는 주소로 넣어 주세요.', 'error');
+    }
 
     submitBtn.disabled = true;
     showMessage(`사진 ${photos.length}장을 올리는 중이에요… 잠시만 기다려 주세요.`, 'info');
@@ -489,6 +526,8 @@ function fillForm(work) {
     }
     photos = work.photoItems.map((p) => ({ id: nextPhotoId++, existingId: p.id, url: p.thumbUrl }));
     coverId = photos[work.coverIndex]?.id ?? null;
+    links = work.links.length ? work.links.map((l) => ({ url: l.url, title: l.title || '' })) : [{ url: '', title: '' }];
+    renderLinks();
     renderGenres();
     renderPhotos();
     renderSale();
@@ -517,3 +556,4 @@ PortfolioApi.getMyProfile().then((me) => {
 renderGenres();
 renderPhotos();
 renderSale();
+renderLinks();

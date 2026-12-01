@@ -89,7 +89,7 @@ public class DiscordImportService {
                 thread = null;
             }
             if (thread == null || !forumId.equals(thread.parentId()) || !discordUserId.equals(thread.ownerId())) {
-                throw new EntityNotFoundException("#작품-갤러리에 내가 쓴 글만 가져올 수 있어요.");
+                throw new EntityNotFoundException("#작업/완성사진에 내가 쓴 글만 가져올 수 있어요.");
             }
             List<DiscordPostDetail.Photo> photos = client.listMessages(token, threadId).reversed().stream()
                 .filter(m -> m.author() != null && discordUserId.equals(m.author().id()) && m.attachments() != null)

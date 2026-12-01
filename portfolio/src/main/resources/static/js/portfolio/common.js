@@ -31,6 +31,26 @@ const PF_CONTACT_DEFS = [
     { key: 'region', label: '지역', type: 'text', placeholder: '예: 서울 마포구 (직거래·방문 가능 지역)' },
 ];
 
+// 작품 관련 링크: 최대 개수(서버 Work.MAX_LINKS와 같음), 주소 → 사이트 이름 (도메인 또는 그 하위 도메인)
+const PF_MAX_WORK_LINKS = 10;
+const PF_LINK_SITES = [
+    ['mmzone.co.kr', 'MMZ'], ['blog.naver.com', '네이버 블로그'], ['tistory.com', '티스토리'],
+    ['instagram.com', '인스타그램'], ['x.com', 'X'], ['twitter.com', 'X'], ['youtube.com', '유튜브'], ['youtu.be', '유튜브'],
+];
+
+function pfLinkHost(url) {
+    try {
+        return new URL(url).hostname.replace(/^www\./, '');
+    } catch (e) {
+        return url;
+    }
+}
+
+function pfLinkSite(host) {
+    const site = PF_LINK_SITES.find(([domain]) => host === domain || host.endsWith(`.${domain}`));
+    return site ? site[1] : '링크';
+}
+
 function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text ?? '';

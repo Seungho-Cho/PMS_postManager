@@ -40,7 +40,7 @@
             <div class="pf-import-btns">
                 <button type="button" class="pf-import-btn is-discord" id="openDiscordBtn">
                     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                    <span><span class="pf-import-title">디스코드에서 가져오기</span><span class="pf-import-desc">#작품-갤러리에 올린 내 글</span></span>
+                    <span><span class="pf-import-title">디스코드에서 가져오기</span><span class="pf-import-desc">#작업/완성사진에 올린 내 글</span></span>
                 </button>
                 <button type="button" class="pf-import-btn" id="openMmzBtn">
                     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
@@ -94,6 +94,12 @@
                 <label for="description" class="pf-label">설명</label>
                 <textarea id="description" rows="5" maxlength="2000" class="pf-textarea" placeholder="사용 도료, 기법, 신경 쓴 부분 등을 적어 주세요."></textarea>
                 <span class="pf-counter" id="descCounter">0 / 2000</span>
+            </div>
+            <div class="pf-field">
+                <span id="linkLabel" class="pf-label">관련 링크 <span class="pf-optional">(선택) MMZ·블로그 등 이 작품을 올린 글이나 작업기 주소</span></span>
+                <div role="group" aria-labelledby="linkLabel" class="pf-field" id="linkList"></div>
+                <button type="button" class="pf-btn pf-btn-dashed" id="addLinkBtn">+ 링크 추가</button>
+                <span class="pf-hint">제목을 비워 두면 작품 페이지에 "게시글 보기"로 표시돼요. 사이트 이름(MMZ, 네이버 블로그 등)은 주소를 보고 자동으로 붙어요.</span>
             </div>
         </section>
 
@@ -149,7 +155,7 @@
         <div class="preview-modal-header">
             <div>
                 <strong id="discordModalTitle">디스코드에서 가져오기</strong>
-                <p class="pf-modal-desc">#작품-갤러리 포럼에서 <strong>내가 쓴 글</strong>만 보여요.</p>
+                <p class="pf-modal-desc">#작업/완성사진 포럼에서 <strong>내가 쓴 글</strong>만 보여요.</p>
             </div>
             <button type="button" class="preview-modal-close" data-close aria-label="닫기">✕</button>
         </div>

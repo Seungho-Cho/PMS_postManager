@@ -89,6 +89,18 @@ class WorkTest {
     }
 
     @Test
+    void 관련_링크는_순서대로_전체_교체되고_10개를_넘으면_거절한다() {
+        Work work = new Work(modeler);
+        work.replaceLinks(List.of(new WorkLink("https://a.test", null), new WorkLink("https://b.test", "작업기")));
+        work.replaceLinks(List.of(new WorkLink("https://c.test", null), new WorkLink("https://a.test", null)));
+
+        assertThat(work.getLinks()).extracting(WorkLink::getUrl).containsExactly("https://c.test", "https://a.test");
+
+        List<WorkLink> eleven = IntStream.range(0, 11).mapToObj(i -> new WorkLink("https://l" + i + ".test", null)).toList();
+        assertThatThrownBy(() -> work.replaceLinks(eleven)).hasMessageContaining("최대 10개");
+    }
+
+    @Test
     void 작품과_모델러_페이지가_모두_공개여야_다른_사람에게_보인다() {
         Work work = new Work(modeler);
         work.updateInfo(info(SaleStatus.NONE, null, false));

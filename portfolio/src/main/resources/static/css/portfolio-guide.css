@@ -23,7 +23,7 @@
     flex: none;
     border-radius: 50%;
     background: var(--color-primary);
-    color: #fff;
+    color: var(--color-on-primary);
     font-weight: 900;
     display: flex;
     align-items: center;
@@ -102,14 +102,14 @@
     height: 56px;
     padding: 0 28px;
     border-radius: 999px;
-    background: var(--gradient-accent);
-    color: #fff;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
     text-decoration: none;
     font-size: 18px;
     font-weight: 700;
     cursor: grab;
 }
-.pf-bookmarklet:hover { color: #fff; filter: brightness(1.08); }
+.pf-bookmarklet:hover { color: var(--color-on-primary); background: var(--color-primary-hover); }
 .pf-bookmarklet.is-pending { background: var(--color-text-faint); cursor: not-allowed; }
 
 /* 2단계: 4컷 설치 그림 */
@@ -147,7 +147,7 @@
 }
 .pf-mini-bookmarks span { padding: 2px 7px; border-radius: 5px; background: var(--color-border); white-space: nowrap; }
 .pf-mini-bookmarks.is-done { outline: 3px solid var(--color-success); outline-offset: -3px; }
-.pf-mini-bookmarks .is-new { background: var(--color-primary); color: #fff; font-weight: 700; }
+.pf-mini-bookmarks .is-new { background: var(--color-primary); color: var(--color-on-primary); font-weight: 700; }
 .pf-mini-page { position: relative; height: 132px; }
 .pf-mini-btn {
     position: absolute;
@@ -158,7 +158,7 @@
     padding: 7px 14px;
     border-radius: 999px;
     background: var(--color-primary);
-    color: #fff;
+    color: var(--color-on-primary);
     font-size: 11px;
     font-weight: 700;
 }
@@ -190,7 +190,7 @@
     padding: 1px 6px;
     border-radius: 4px;
     background: var(--color-primary);
-    color: #fff;
+    color: var(--color-on-primary);
     font-size: 10px;
     font-weight: 900;
 }
@@ -204,7 +204,7 @@
     padding: 3px 8px;
     border-radius: 6px;
     background: var(--color-primary);
-    color: #fff;
+    color: var(--color-on-primary);
     font-size: 10px;
     font-weight: 700;
     opacity: 0.85;

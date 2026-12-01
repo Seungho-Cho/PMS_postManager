@@ -138,9 +138,29 @@ function renderInfo(work, modeler) {
             ${rows}
             ${sale ? `<dt>판매</dt><dd>${sale}</dd>` : ''}
         </dl>
-        ${work.description ? `<p class="pf-bio">${escapeHtml(work.description)}</p>` : ''}`;
+        ${work.description ? `<p class="pf-bio">${escapeHtml(work.description)}</p>` : ''}
+        ${renderLinks(work.links)}`;
 
     document.getElementById('copyBtn').addEventListener('click', copyLink);
+}
+
+// 관련 링크: 사이트 이름(주소로 자동) + 제목(없으면 '게시글 보기') + 호스트. 서버가 http(s)만 받지만 화면에서도 한 번 더 거름
+function renderLinks(links) {
+    const safe = (links || []).filter((l) => /^https?:\/\//i.test(l.url));
+    if (!safe.length) return '';
+    const items = safe.map((l) => {
+        const host = pfLinkHost(l.url);
+        return `
+            <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" class="pf-ext-link">
+                <span class="pf-ext-link-site">${escapeHtml(pfLinkSite(host))}</span>
+                <span class="pf-ext-link-text">
+                    <span class="pf-ext-link-title">${escapeHtml(l.title || '게시글 보기')}</span>
+                    <span class="pf-ext-link-host">${escapeHtml(host)}</span>
+                </span>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"></path><polyline points="8 7 17 7 17 16"></polyline></svg>
+            </a>`;
+    }).join('');
+    return `<div class="pf-ext-links"><h3 class="pf-section-label">관련 링크</h3>${items}</div>`;
 }
 
 // 링크 복사: 체크 표시 + 말풍선 2초
@@ -163,14 +183,20 @@ function copyLink() {
     });
 }
 
-function renderOtherWorks(list) {
+// 현재 작품 제외 최근 4개. 카드는 전체 작품 목록과 같은 형식 (같은 모델러라 작성자 줄만 생략)
+function renderOtherWorks(list, modelerId) {
     const others = list.filter((w) => w.id !== workId).slice(0, 4);
     otherWorksSection.hidden = others.length === 0;
+    document.getElementById('otherWorksAllLink').href = `/portfolio/modelers/${modelerId}`;
     otherWorks.innerHTML = others.map((w) => `
         <a href="/portfolio/works/${w.id}" class="pf-work-card">
             <span class="pf-work-thumb">${pfImg(w.photos[0], w.title)}</span>
-            <span class="pf-work-title">${escapeHtml(w.title)}</span>
-            ${pfTags(w.genres)}
+            <span class="pf-work-info">
+                <span class="pf-work-title">${escapeHtml(w.title)}</span>
+                ${pfTags(w.genres)}
+                <span class="pf-work-meta">${escapeHtml(pfWorkMeta(w))}</span>
+                ${pfSale(w)}
+            </span>
         </a>`).join('');
 }
 
@@ -184,7 +210,7 @@ PortfolioApi.getWork(workId)
         current = work.coverIndex || 0; // 첫 화면은 대표 사진
         renderGallery();
         renderInfo(work, modeler);
-        renderOtherWorks(list);
+        renderOtherWorks(list, modeler.id);
     })
     .catch((err) => {
         workInfo.innerHTML = `<p class="pf-empty">${escapeHtml(err.message)}</p>`;

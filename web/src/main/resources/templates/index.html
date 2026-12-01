@@ -6,6 +6,7 @@
     <title>프라메이슨</title>
     <th:block th:replace="~{fragments/layout :: themeInit}"></th:block>
     <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/portfolio.css}">
 </head>
 <body>
 <div class="sticky-top">
@@ -16,12 +17,63 @@
     </div>
 </div>
 
-<!-- 포털 메인: 구성 미정이라 비워 둠 (기존 SNS 포스팅 소개 화면은 제거) -->
-<main class="home-placeholder"></main>
+<main class="home">
+    <section class="home-hero" aria-labelledby="homeHeroTitle">
+        <!-- 배경: 최근 공개 작품 썸네일 6장 (장식) -->
+        <div class="home-hero-bg" id="heroBg" aria-hidden="true"></div>
+        <div class="home-hero-inner">
+            <span class="home-eyebrow">SCALE MODEL CLUB</span>
+            <h1 id="homeHeroTitle">프라모델 동호회 프라메이슨<br>회원들의 작품과 포트폴리오</h1>
+            <p class="home-hero-desc">건프라부터 AFV, 디오라마까지. 회원 모델러들의 작품을 둘러보고, 마음에 드는 모델러에게 직접 작업을 문의해 보세요.</p>
+            <div class="home-hero-actions">
+                <a href="/portfolio/works" class="pf-btn pf-btn-primary pf-btn-lg pf-btn-pill">작품 둘러보기</a>
+                <a href="/portfolio" class="pf-btn pf-btn-ghost pf-btn-lg pf-btn-pill">모델러 찾기</a>
+            </div>
+            <p class="home-hero-stats">모델러 <strong id="modelerCount">-</strong>명 · 작품 <strong id="workCount">-</strong>점</p>
+        </div>
+    </section>
+
+    <div class="home-body">
+        <section class="home-section" aria-labelledby="recentTitle">
+            <div class="home-section-head">
+                <h2 id="recentTitle">최근 올라온 작품</h2>
+                <a href="/portfolio/works" class="home-more-link">작품 전체 보기 →</a>
+            </div>
+            <div class="home-scroller" data-scroller>
+                <div class="home-row" role="list" id="recentRow"></div>
+                <span class="home-fade home-fade-prev" aria-hidden="true" hidden></span>
+                <button type="button" class="home-arrow home-arrow-prev" aria-label="최근 작품 이전" hidden>‹</button>
+                <span class="home-fade home-fade-next" aria-hidden="true" hidden></span>
+                <button type="button" class="home-arrow home-arrow-next" aria-label="최근 작품 다음" hidden>›</button>
+            </div>
+            <p class="pf-empty" id="recentEmpty" hidden>아직 올라온 작품이 없어요.</p>
+        </section>
+
+        <section class="home-section" aria-labelledby="openModelerTitle">
+            <div class="home-section-head">
+                <div class="home-section-title">
+                    <h2 id="openModelerTitle">의뢰 받는 모델러</h2>
+                    <p>지금 작업 의뢰를 받고 있는 모델러예요.</p>
+                </div>
+                <a href="/portfolio" class="home-more-link">모델러 전체 보기 →</a>
+            </div>
+            <div class="home-scroller" data-scroller>
+                <div class="home-row home-row-wide" role="list" id="modelerRow"></div>
+                <span class="home-fade home-fade-prev" aria-hidden="true" hidden></span>
+                <button type="button" class="home-arrow home-arrow-prev" aria-label="모델러 이전" hidden>‹</button>
+                <span class="home-fade home-fade-next" aria-hidden="true" hidden></span>
+                <button type="button" class="home-arrow home-arrow-next" aria-label="모델러 다음" hidden>›</button>
+            </div>
+            <p class="pf-empty" id="modelerEmpty" hidden>지금 의뢰를 받는 모델러가 없어요.</p>
+        </section>
+    </div>
+</main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 
 <script th:src="@{/js/theme.js}"></script>
 <script th:src="@{/js/nav-dropdown.js}"></script>
+<script th:src="@{/js/portfolio/common.js}"></script>
+<script th:src="@{/js/home.js}"></script>
 </body>
 </html>

@@ -51,8 +51,26 @@ public record WorkRequest(
     @Valid
     List<PhotoRequest> photos,
 
-    int coverIndex
+    int coverIndex,
+
+    @Valid
+    @Size(max = 10, message = "관련 링크는 최대 10개까지 넣을 수 있어요.")
+    List<LinkRequest> links
 ) {
+
+    /**
+     * 관련 링크 한 줄. 상세 화면에서 href로 그대로 쓰므로 http(s) 주소만 받는다 (javascript: 등 차단).
+     */
+    public record LinkRequest(
+        @NotBlank(message = "관련 링크 주소를 입력해 주세요.")
+        @Size(max = 500, message = "링크 주소는 500자까지 쓸 수 있어요.")
+        @Pattern(regexp = "^https?://\\S+$", message = "관련 링크는 http:// 또는 https://로 시작하는 주소만 넣을 수 있어요.")
+        String url,
+
+        @Size(max = 100, message = "링크 제목은 100자까지 쓸 수 있어요.")
+        String title
+    ) {
+    }
 
     /**
      * 사진 한 장: 기존 사진(existingId) / 새 파일(fileIndex, files 파트의 위치) / 가져오기(url, 디스코드·MMZ) 중 정확히 하나.

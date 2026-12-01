@@ -78,6 +78,7 @@ function renderContacts(m) {
             ? `<a class="pf-contact" href="${escapeHtml(toLink(value))}" target="_blank" rel="noopener noreferrer">${inner}</a>`
             : `<div class="pf-contact">${inner}</div>`;
     }).join('');
+    if (!items) return ''; // 공개 연락처가 없으면 제목·안내 문구까지 통째로 숨김
     return `
         <div class="pf-contacts">
             <h3>연락처</h3>
