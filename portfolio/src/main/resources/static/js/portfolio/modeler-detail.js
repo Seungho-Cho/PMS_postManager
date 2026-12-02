@@ -14,14 +14,15 @@ const ALL_WORKS = '전체';
 let works = [];
 let selectedTab = ALL_WORKS;
 
-// 연락처 표시 순서와 링크 생성 (지역은 링크 없음)
+// 연락처 링크 생성 (X·Instagram은 프로필로 이동)
 const CONTACT_LINKS = {
     x: (v) => `https://x.com/${v.replace(/^@/, '')}`,
     instagram: (v) => `https://instagram.com/${v.replace(/^@/, '')}`,
-    blog: (v) => v,
-    mmz: (v) => v,
-    email: (v) => `mailto:${v}`,
 };
+// 누르면 값이 복사되는 연락처 (블로그·MMZ는 주소, 이메일은 메일 앱 연동을 쓰는 사람이 드물어 복사로)
+const CONTACT_COPY_KEYS = ['blog', 'mmz', 'email'];
+// 주소형 연락처는 화면에 http(s)://·www. 없이 표시 (복사는 원래 주소 그대로)
+const CONTACT_URL_KEYS = ['blog', 'mmz'];
 
 function renderProfile(m) {
     const awards = m.awards.length ? `
@@ -73,10 +74,15 @@ function renderContacts(m) {
     const items = PF_CONTACT_DEFS.filter((d) => m.contacts[d.key]).map((d) => {
         const value = m.contacts[d.key];
         const toLink = CONTACT_LINKS[d.key];
-        const inner = `<span>${escapeHtml(d.label)}</span><span>${escapeHtml(value)}</span>`;
-        return toLink
-            ? `<a class="pf-contact" href="${escapeHtml(toLink(value))}" target="_blank" rel="noopener noreferrer">${inner}</a>`
-            : `<div class="pf-contact">${inner}</div>`;
+        const shown = CONTACT_URL_KEYS.includes(d.key) ? value.replace(/^https?:\/\/(www\.)?/i, '') : value;
+        const inner = `<span>${escapeHtml(d.label)}</span><span title="${escapeHtml(value)}">${escapeHtml(shown)}</span>`;
+        if (toLink) {
+            return `<a class="pf-contact" href="${escapeHtml(toLink(value))}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+        }
+        if (CONTACT_COPY_KEYS.includes(d.key)) {
+            return `<button type="button" class="pf-contact" data-copy="${escapeHtml(value)}" aria-label="${escapeHtml(`${d.label} ${value} 복사`)}">${inner}</button>`;
+        }
+        return `<div class="pf-contact">${inner}</div>`;
     }).join('');
     if (!items) return ''; // 공개 연락처가 없으면 제목·안내 문구까지 통째로 숨김
     return `
@@ -109,11 +115,31 @@ function renderWorks() {
                 <span class="pf-work-title">${escapeHtml(w.title)}${w.visibility === 'PRIVATE' ? ' <span class="pf-tag">비공개</span>' : ''}</span>
                 ${pfTags(w.genres)}
                 <span class="pf-work-meta">${escapeHtml(pfWorkMeta(w))}</span>
-                ${pfSale(w)}
+                ${pfCardSale(w)}
             </span>
         </a>`).join('');
     workEmpty.hidden = works.length > 0;
 }
+
+// 연락처 복사: 값 자리에 '복사했어요'를 1.5초 보여줌
+commissionPanel.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-copy]');
+    if (!btn) return;
+    const valueEl = btn.lastElementChild;
+    const original = btn.dataset.shown ??= valueEl.textContent; // 연달아 눌러도 원래 표시값 유지
+    const show = (text, ok) => {
+        valueEl.textContent = text;
+        btn.classList.toggle('is-copied', ok);
+        clearTimeout(btn.copyTimer);
+        btn.copyTimer = setTimeout(() => {
+            valueEl.textContent = original;
+            btn.classList.remove('is-copied');
+        }, 1500);
+    };
+    navigator.clipboard.writeText(btn.dataset.copy)
+        .then(() => show('복사했어요', true))
+        .catch(() => show('복사하지 못했어요', false));
+});
 
 workGenreChips.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-chip]');

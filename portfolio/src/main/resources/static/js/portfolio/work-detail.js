@@ -32,10 +32,13 @@ function keepInView(container, el) {
     if (!el) return;
     const c = container.getBoundingClientRect();
     const r = el.getBoundingClientRect();
-    if (r.top < c.top) container.scrollTop -= c.top - r.top;
-    else if (r.bottom > c.bottom) container.scrollTop += r.bottom - c.bottom;
-    if (r.left < c.left) container.scrollLeft -= c.left - r.left;
-    else if (r.right > c.right) container.scrollLeft += r.right - c.right;
+    let top = 0;
+    let left = 0;
+    if (r.top < c.top) top = r.top - c.top;
+    else if (r.bottom > c.bottom) top = r.bottom - c.bottom;
+    if (r.left < c.left) left = r.left - c.left;
+    else if (r.right > c.right) left = r.right - c.right;
+    if (top || left) container.scrollBy({ top, left, behavior: 'smooth' });
 }
 
 function renderGallery() {
@@ -138,7 +141,11 @@ function renderInfo(work, modeler) {
             ${rows}
             ${sale ? `<dt>판매</dt><dd>${sale}</dd>` : ''}
         </dl>
-        ${work.description ? `<p class="pf-bio">${escapeHtml(work.description)}</p>` : ''}
+        ${work.description?.trim() ? `
+            <section class="pf-panel pf-desc-card" aria-label="작품 설명">
+                <h2 class="pf-section-label">작품 설명</h2>
+                <p class="pf-bio">${escapeHtml(work.description)}</p>
+            </section>` : ''}
         ${renderLinks(work.links)}`;
 
     document.getElementById('copyBtn').addEventListener('click', copyLink);
@@ -195,7 +202,7 @@ function renderOtherWorks(list, modelerId) {
                 <span class="pf-work-title">${escapeHtml(w.title)}</span>
                 ${pfTags(w.genres)}
                 <span class="pf-work-meta">${escapeHtml(pfWorkMeta(w))}</span>
-                ${pfSale(w)}
+                ${pfCardSale(w)}
             </span>
         </a>`).join('');
 }

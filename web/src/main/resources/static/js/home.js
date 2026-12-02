@@ -11,21 +11,22 @@ function renderRecentWork(w) {
         </a>`;
 }
 
+// 모델러 목록 카드와 같은 구조: 작품 사진(1+2) → 프로필·이름·의뢰 상태 → 장르 → 작업 유형별 시작가(카드 맨 아래)
 function renderModeler(m) {
-    const thumbs = m.coverUrls.map((url) => `<span class="home-modeler-thumb">${pfImg(url, '')}</span>`).join('');
+    const prices = pfCardPrices(m);
     return `
         <a role="listitem" href="/portfolio/modelers/${m.id}" class="home-modeler">
-            <span class="home-modeler-head">
-                ${pfAvatar(m.nickname, m.avatarUrl, 'home-modeler-avatar')}
-                <span class="home-modeler-id">
-                    <span class="home-modeler-name">${escapeHtml(m.nickname)}</span>
-                    ${pfTags(m.genres)}
+            ${pfModelerCover(m)}
+            <span class="home-modeler-body">
+                <span class="home-modeler-head">
+                    ${pfAvatar(m.nickname, m.avatarUrl)}
+                    <span class="home-modeler-id">
+                        <span class="home-modeler-name">${escapeHtml(m.nickname)}</span>
+                        ${pfStatus(m.commissionStatus)}
+                    </span>
                 </span>
-            </span>
-            <span class="home-modeler-thumbs">${thumbs}</span>
-            <span class="pf-modeler-foot">
-                <span>${escapeHtml(pfRepresentativePrice(m))}</span>
-                ${pfStatus(m.commissionStatus)}
+                ${pfTags(m.genres)}
+                ${prices ? `<span class="home-modeler-foot">${prices}</span>` : ''}
             </span>
         </a>`;
 }

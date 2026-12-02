@@ -16,7 +16,7 @@ import com.mason.portfolio.modeler.entity.WorkType;
  * 모델러 상세 (공개 페이지 / 본인 수정 화면 공용).
  *
  * @param mine 로그인한 본인의 모델러인지
- * @param contacts 공개한 연락처, ContactType 선언 순서. DISCORD 값은 회원의 Discord 계정명
+ * @param contacts 공개한 연락처, ContactType 선언 순서. DISCORD 값이 없는 예전 행은 회원의 Discord 계정명
  */
 public record ModelerResponse(
     Long id,
@@ -44,7 +44,7 @@ public record ModelerResponse(
             m.getAwards().stream().map(a -> new Award(a.getYear(), a.getContest(), a.getPrize())).toList(),
             m.getContacts().stream()
                 .sorted(Comparator.comparing(c -> c.getType()))
-                .map(c -> new Contact(c.getType(), c.getType() == ContactType.DISCORD ? discordHandle : c.getValue()))
+                .map(c -> new Contact(c.getType(), c.getType() == ContactType.DISCORD && c.getValue() == null ? discordHandle : c.getValue()))
                 .toList(),
             m.getCommissionStatus(),
             m.isPriceVisible(),

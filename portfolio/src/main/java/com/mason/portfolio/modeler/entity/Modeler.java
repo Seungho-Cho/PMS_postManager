@@ -128,14 +128,14 @@ public class Modeler {
     }
 
     /**
-     * 공개 연락처 교체. 맵에 있는 종류만 공개(행 존재)로 남는다. 값이 비어 있으면 비공개로 취급(DISCORD 제외).
+     * 공개 연락처 교체. 맵에 있는 종류만 공개(행 존재)로 남는다. 값이 비어 있으면 비공개로 취급.
      * (modeler, contact_type) unique라 시작가와 같은 이유로 같은 종류는 제자리 수정한다.
      */
     public void replaceContacts(Map<ContactType, String> values) {
         Map<ContactType, String> next = new EnumMap<>(ContactType.class);
         values.forEach((type, value) -> {
             String trimmed = value == null ? null : value.trim();
-            if (type == ContactType.DISCORD || (trimmed != null && !trimmed.isEmpty())) {
+            if (trimmed != null && !trimmed.isEmpty()) {
                 next.put(type, trimmed);
             }
         });

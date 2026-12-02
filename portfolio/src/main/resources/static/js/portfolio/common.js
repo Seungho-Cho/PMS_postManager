@@ -22,7 +22,7 @@ const PF_PRICE_MODES = [
 ];
 
 const PF_CONTACT_DEFS = [
-    { key: 'discord', label: '디스코드', locked: true },
+    { key: 'discord', label: '디스코드', type: 'text', placeholder: '디스코드 아이디' },
     { key: 'x', label: 'X', type: 'text', placeholder: '@아이디' },
     { key: 'instagram', label: 'Instagram', type: 'text', placeholder: '@아이디' },
     { key: 'blog', label: '블로그', type: 'url', placeholder: 'https://blog.naver.com/…' },
@@ -97,12 +97,13 @@ function pfPriceItemText(item) {
     return PF_PRICE_MODES.find((m) => m.value === item.mode)?.label ?? '';
 }
 
-// 목록 카드에 쓰는 대표 시작가: 첫 번째 작업 유형 기준, 비공개면 '가격 문의', 전시만이면 비움
-function pfRepresentativePrice(modeler) {
-    if (modeler.commissionStatus === 'CLOSED') return '';
-    if (!modeler.priceVisible || !modeler.priceItems.length) return '가격 문의';
-    const first = modeler.priceItems[0];
-    return `${first.type} ${pfPriceItemText(first)}`;
+// 목록 카드에 쓰는 작업 유형별 시작가: 가격 비공개면 각 항목 '가격 문의', 전시만이면 비움
+function pfCardPriceItems(modeler) {
+    if (modeler.commissionStatus === 'CLOSED') return [];
+    return modeler.priceItems.map((p) => ({
+        type: p.type,
+        text: modeler.priceVisible ? pfPriceItemText(p) : '가격 문의',
+    }));
 }
 
 // 작품 판매 정보: ON 판매중 / SOLD 판매완료 / NONE 표시 안 함, price 없거나 priceHidden이면 가격 비공개
@@ -119,8 +120,54 @@ function pfSale(work) {
     return `<span class="pf-sale"><span class="pf-sale-badge pf-sale-sold">판매완료</span>${price}</span>`;
 }
 
+// 작품 카드용 판매 줄: 판매 정보가 없으면 같은 높이의 빈 자리 (카드 높이를 맞추려고)
+function pfCardSale(work) {
+    return pfSale(work) || '<span class="pf-sale" aria-hidden="true"></span>';
+}
+
 function pfWorkMeta(work) {
     return [work.scale, work.completedAt].filter(Boolean).join(' · ');
+}
+
+// 모델러 카드 썸네일: 대표작 1 + 최근작 2 (작품 수에 따라 1장 / 반반 / 1+2)
+function pfModelerCover(modeler) {
+    const urls = modeler.coverUrls.length ? modeler.coverUrls : [null];
+    const imgs = urls.map((url, i) => pfImg(url, i === 0 ? `${modeler.nickname}의 대표 작품` : '')).join('');
+    return `<div class="pf-cover"><div class="pf-cover-grid pf-cover-${urls.length}">${imgs}</div></div>`;
+}
+
+// 모델러 카드의 작업 유형별 시작가 목록 (전시만이거나 등록한 유형이 없으면 생략)
+function pfCardPrices(modeler) {
+    const items = pfCardPriceItems(modeler);
+    if (!items.length) return '';
+    return `<ul class="pf-card-prices">${items.map((p) =>
+        `<li><span>${escapeHtml(p.type)}</span><span>${escapeHtml(p.text)}</span></li>`).join('')}</ul>`;
+}
+
+/**
+ * 목록 화면의 검색·필터 여닫기 (돋보기 버튼). 닫혀 있을 때 적용 중인 조건 수를 배지로 보여준다.
+ * countActive: 적용 중인 조건 수를 돌려주는 함수. 반환값 update()를 조건이 바뀔 때마다 호출
+ */
+function pfSetupFilterToggle(countActive) {
+    const btn = document.getElementById('filterToggle');
+    const panel = document.getElementById('advFilter');
+    const badge = document.getElementById('filterBadge');
+    const update = () => {
+        const open = !panel.hidden;
+        const n = countActive();
+        btn.setAttribute('aria-expanded', String(open));
+        btn.setAttribute('aria-label', `검색·필터 ${open ? '닫기' : '열기'}${n ? ` (적용 ${n}개)` : ''}`);
+        btn.classList.toggle('is-active', n > 0);
+        badge.textContent = n;
+        badge.hidden = open || n === 0;
+    };
+    btn.addEventListener('click', () => {
+        panel.hidden = !panel.hidden;
+        update();
+        if (!panel.hidden) panel.querySelector('input, select')?.focus();
+    });
+    update();
+    return update;
 }
 
 // 알약형 토글 버튼 묶음 (단일/다중 선택 공용). selected는 Set
@@ -186,7 +233,7 @@ function fromApiModeler(m) {
 function toModelerRequest(form) {
     const contacts = {};
     Object.entries(form.contacts).forEach(([key, c]) => {
-        if (c.on) contacts[key.toUpperCase()] = key === 'discord' ? '' : c.value;
+        if (c.on) contacts[key.toUpperCase()] = c.value;
     });
     return {
         nickname: form.nickname,

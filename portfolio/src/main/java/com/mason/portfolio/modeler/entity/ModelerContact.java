@@ -42,17 +42,17 @@ public class ModelerContact {
     @Column(name = "contact_type", nullable = false, length = 20)
     private ContactType type;
 
-    /** DISCORD는 null (회원 정보에서 가져옴) */
+    /** DISCORD는 예전에 값 없이 저장된 행이면 null (응답 시 회원의 Discord 계정명으로 대체) */
     @Column(name = "contact_value", length = 300)
     private String value;
 
     ModelerContact(Modeler modeler, ContactType type, String value) {
         this.modeler = modeler;
         this.type = type;
-        this.value = type == ContactType.DISCORD ? null : value;
+        this.value = value;
     }
 
     void updateValue(String value) {
-        this.value = type == ContactType.DISCORD ? null : value;
+        this.value = value;
     }
 }

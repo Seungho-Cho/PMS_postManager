@@ -45,7 +45,7 @@
                         <button type="submit" class="logout-btn">로그아웃</button>
                     </form>
                 </div>
-                <a th:if="${username}" href="/admin/configs" class="icon-btn" aria-label="설정 관리" title="설정 관리">⚙️</a>
+                <a th:if="${isAdmin}" href="/admin/configs" class="icon-btn" aria-label="설정 관리" title="설정 관리">⚙️</a>
             </div>
         </div>
     </div>

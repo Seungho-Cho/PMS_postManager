@@ -514,6 +514,7 @@ h1, h2, h3 {
     line-height: 1.25;
     font-weight: 900;
     letter-spacing: -0.02em;
+    word-break: keep-all;
 }
 
 .home-hero-desc {
@@ -693,11 +694,10 @@ h1, h2, h3 {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: 16px;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
+    overflow: hidden;
     color: var(--color-text);
     text-decoration: none;
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
@@ -708,67 +708,119 @@ h1, h2, h3 {
     box-shadow: var(--shadow-md);
 }
 
+/* portfolio.css(.pf-cover 4:3)가 main.css보다 나중에 로드되므로 선택자를 한 단계 높임 */
+.home-modeler .pf-cover {
+    aspect-ratio: 3 / 2;
+}
+
+.home-modeler-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px 16px;
+    min-width: 0;
+}
+
 .home-modeler-head {
     display: flex;
     align-items: center;
-    gap: 12px;
-}
-
-/* portfolio.css(.pf-avatar 36px)가 main.css보다 나중에 로드되므로 선택자를 한 단계 높임 */
-.home-modeler .home-modeler-avatar {
-    width: 48px;
-    height: 48px;
-    font-size: 18px;
+    gap: 10px;
+    min-width: 0;
 }
 
 .home-modeler-id {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     min-width: 0;
 }
 
 .home-modeler-name {
     font-size: 16px;
     font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.home-modeler-thumbs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+.home-modeler .pf-status {
+    font-size: 12px;
+}
+
+/* 장르는 한 줄, 넘치면 잘림 */
+.home-modeler .pf-tags {
+    flex-wrap: nowrap;
+    overflow: hidden;
     gap: 4px;
 }
 
-.home-modeler-thumb {
-    aspect-ratio: 1 / 1;
-    border-radius: 6px;
-    overflow: hidden;
+.home-modeler .pf-tag {
+    flex: none;
+    padding: 2px 8px;
 }
 
-.home-modeler .pf-modeler-foot {
+/* 가격 목록은 카드 맨 아래에 붙여 카드끼리 맞춤 */
+.home-modeler-foot {
     margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+    font-size: 13px;
+    color: var(--color-text-muted);
 }
 
 @media (max-width: 720px) {
     .home-hero-inner {
-        padding: 48px 20px 44px;
+        padding: 28px 16px 28px;
+        gap: 14px;
     }
 
     .home-hero h1 {
-        font-size: 30px;
+        font-size: 26px;
+    }
+
+    .home-hero h1 br {
+        display: none;
     }
 
     .home-hero-desc {
         font-size: 15px;
     }
 
+    .home-body {
+        padding: 28px 16px 48px;
+    }
+
+    /* 설명 문구는 숨기고 전체 보기 링크만 오른쪽에 한 줄로 */
+    .home-section-head {
+        align-items: center;
+    }
+
+    .home-section-title p {
+        display: none;
+    }
+
+    .home-more-link {
+        white-space: nowrap;
+        margin-left: auto;
+    }
+
+    /* 130px: 두 장 반이 보여 옆으로 넘길 수 있다는 게 드러남 (150px×2+gap이면 줄 폭과 같아 다음 카드가 안 보임) */
     .home-work {
-        flex-basis: 150px;
-        height: 150px;
+        flex-basis: 130px;
+        height: 130px;
     }
 
     .home-modeler {
-        flex-basis: 260px;
+        flex-basis: 270px;
+    }
+}
+
+/* 터치 기기는 스와이프로 넘기므로 ‹ › 버튼과 가장자리 그라데이션이 사진을 가리지 않게 숨김 (home.js가 hidden을 바꿔도 유지) */
+@media (hover: none) {
+    .home-arrow,
+    .home-fade {
+        display: none !important;
     }
 }
 

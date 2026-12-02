@@ -20,7 +20,7 @@ import jakarta.validation.constraints.Size;
 /**
  * 모델러 정보 등록/수정 요청 (화면 전체를 한 번에 저장).
  *
- * @param contacts 공개할 연락처만 (종류 → 값). DISCORD는 값 없이 키만 있으면 공개
+ * @param contacts 공개할 연락처만 (종류 → 값). 값이 비면 비공개
  */
 public record ModelerRequest(
     @NotBlank(message = "모델러 닉네임을 입력해 주세요.")

@@ -1,6 +1,9 @@
 package com.mason.portfolio;
 
 import com.mason.core.config.AppConfigService;
+import com.mason.core.member.CurrentMemberId;
+import com.mason.core.member.MemberService;
+import com.mason.core.member.entity.Member;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,9 +21,11 @@ public class PortfolioViewController {
     private static final String OPEN_CHAT_URL_CONFIG = "web.kakaotalk.url";
 
     private final AppConfigService appConfigService;
+    private final MemberService memberService;
 
-    public PortfolioViewController(AppConfigService appConfigService) {
+    public PortfolioViewController(AppConfigService appConfigService, MemberService memberService) {
         this.appConfigService = appConfigService;
+        this.memberService = memberService;
     }
 
     @GetMapping("/portfolio")
@@ -47,8 +52,11 @@ public class PortfolioViewController {
         return "portfolio/work-detail";
     }
 
+    /** 연락처 디스코드 칸의 기본값(등록할 때, 공개를 다시 켤 때)으로 회원의 Discord 계정명을 실어 둔다 */
     @GetMapping("/portfolio/me/edit")
-    public String profileEdit() {
+    public String profileEdit(@CurrentMemberId Long memberId, Model model) {
+        model.addAttribute("discordUsername",
+            memberService.findById(memberId).map(Member::getDiscordUsername).orElse(null));
         return "portfolio/profile-edit";
     }
 

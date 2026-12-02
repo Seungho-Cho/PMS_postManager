@@ -16,7 +16,7 @@ COPY sns/src sns/src
 COPY portfolio/src portfolio/src
 COPY web/src web/src
 
-RUN chmod +x gradlew && ./gradlew :web:bootJar -x test --no-daemon
+RUN --mount=type=cache,target=/root/.gradle chmod +x gradlew && ./gradlew :web:bootJar -x test --no-daemon
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app

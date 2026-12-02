@@ -14,6 +14,8 @@ const priceOpenArea = document.getElementById('priceOpenArea');
 const priceHiddenArea = document.getElementById('priceHiddenArea');
 const priceList = document.getElementById('priceList');
 const addPriceBtn = document.getElementById('addPriceBtn');
+// 로그인한 Discord 계정명: 디스코드 연락처 기본값
+const discordUsername = document.getElementById('page').dataset.discordUsername || '';
 
 const state = {
     avatarUrl: null,
@@ -89,14 +91,12 @@ genreChips.addEventListener('click', (e) => {
     renderGenres();
 });
 
-// ---------- 연락처: 공개를 끄면 입력칸 비활성 + 값 삭제, 디스코드는 로그인 계정 값 고정 ----------
+// ---------- 연락처: 공개를 끄면 입력칸 비활성 + 값 삭제, 디스코드는 다시 켜면 로그인 계정명으로 채움 ----------
 function renderContacts() {
     contactList.innerHTML = PF_CONTACT_DEFS.map((d) => {
         const c = state.contacts[d.key];
         const id = `contact-${d.key}`;
-        const input = d.locked
-            ? `<input id="${id}" type="text" class="pf-input" value="${c.on ? escapeHtml(c.value) : ''}" placeholder="${c.on ? '' : '비공개'}" readonly ${c.on ? '' : 'disabled'} aria-describedby="discordHint">`
-            : `<input id="${id}" type="${d.type}" class="pf-input" data-key="${d.key}" value="${escapeHtml(c.value)}" placeholder="${c.on ? escapeHtml(d.placeholder) : '비공개'}" ${c.on ? '' : 'disabled'}>`;
+        const input = `<input id="${id}" type="${d.type}" class="pf-input" data-key="${d.key}" value="${escapeHtml(c.value)}" placeholder="${c.on ? escapeHtml(d.placeholder) : '비공개'}" ${c.on ? '' : 'disabled'}>`;
         return `
             <div class="pf-contact-row ${c.on ? '' : 'is-off'}">
                 <label for="${id}">${escapeHtml(d.label)}</label>
@@ -115,8 +115,8 @@ contactList.addEventListener('change', (e) => {
     if (!key) return;
     const c = state.contacts[key];
     c.on = e.target.checked;
-    const def = PF_CONTACT_DEFS.find((d) => d.key === key);
-    if (!c.on && !def.locked) c.value = ''; // 끄면 값 삭제
+    if (!c.on) c.value = ''; // 끄면 값 삭제
+    else if (key === 'discord' && !c.value) c.value = discordUsername;
     renderContacts();
 });
 
@@ -228,7 +228,7 @@ function emptyProfile() {
     const discordNickname = document.getElementById('page').dataset.discordNickname || '';
     return {
         nickname: discordNickname, bio: '', avatarUrl: null, awards: [], genres: [],
-        contacts: { discord: discordNickname }, commissionStatus: 'OPEN', priceVisible: true, priceItems: [], visibility: 'PUBLIC',
+        contacts: { discord: discordUsername }, commissionStatus: 'OPEN', priceVisible: true, priceItems: [], visibility: 'PUBLIC',
     };
 }
 

@@ -27,19 +27,23 @@ function renderCard(w) {
                 <span class="pf-work-author">${pfAvatar(w.modelerNickname, w.modelerAvatarUrl, 'pf-avatar-xs')}${escapeHtml(w.modelerNickname)}</span>
                 ${pfTags(w.genres)}
                 <span class="pf-work-meta">${escapeHtml(pfWorkMeta(w))}</span>
-                ${pfSale(w)}
+                ${pfCardSale(w)}
             </span>
         </a>`;
 }
 
 let requestSeq = 0;
 let keywordTimer = null;
+// 검색어·판매·정렬 중 기본값이 아닌 조건 수 (장르는 칩으로 항상 보여서 제외)
+const updateFilterToggle = pfSetupFilterToggle(() =>
+    [searchInput.value.trim(), saleSelect.value !== 'ALL', sortSelect.value !== 'NEWEST'].filter(Boolean).length);
 
 // 서버에서 검색·필터·정렬·페이지(24개) 처리. append면 '더 보기'로 이어 붙임, 아니면 첫 페이지부터 다시
 function load(append) {
     const seq = ++requestSeq;
     const page = append ? currentPage + 1 : 0;
     moreBtn.disabled = true;
+    updateFilterToggle();
     PortfolioApi.listAllWorks({
         keyword: searchInput.value.trim(),
         genre: selectedGenre,

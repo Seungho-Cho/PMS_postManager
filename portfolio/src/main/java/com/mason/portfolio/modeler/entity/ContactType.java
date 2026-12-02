@@ -10,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum ContactType {
-    /** 값은 저장하지 않고 회원(Member)의 Discord 정보를 쓴다. 행이 있으면 공개 */
+    /** 등록 화면이 회원의 Discord 계정명을 기본값으로 채운다. 값이 없던 예전 행은 응답 시 계정명으로 대체 */
     DISCORD("디스코드"),
     X("X"),
     INSTAGRAM("Instagram"),

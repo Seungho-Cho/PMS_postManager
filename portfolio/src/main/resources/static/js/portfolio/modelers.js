@@ -19,22 +19,16 @@ function renderGenreChips() {
     genreChips.innerHTML = pfChips([ALL, ...PF_GENRES], new Set([selectedGenre]));
 }
 
-function renderCover(modeler) {
-    const urls = modeler.coverUrls.length ? modeler.coverUrls : [null];
-    const imgs = urls.map((url, i) => pfImg(url, i === 0 ? `${modeler.nickname}의 대표 작품` : '')).join('');
-    return `<div class="pf-cover pf-cover-${urls.length}">${imgs}</div>`;
-}
-
 function renderCard(m) {
     return `
         <a href="/portfolio/modelers/${m.id}" class="pf-modeler-card">
-            ${renderCover(m)}
+            ${pfModelerCover(m)}
             <div class="pf-modeler-body">
                 <span class="pf-modeler-name">${pfAvatar(m.nickname, m.avatarUrl)}${escapeHtml(m.nickname)}</span>
                 ${pfTags(m.genres)}
                 <div class="pf-modeler-foot">
-                    <span>${escapeHtml(pfRepresentativePrice(m))}</span>
                     ${pfStatus(m.commissionStatus)}
+                    ${pfCardPrices(m)}
                 </div>
             </div>
         </a>`;
@@ -42,10 +36,14 @@ function renderCard(m) {
 
 let requestSeq = 0;
 let keywordTimer = null;
+// 검색어·작업 유형·의뢰 상태 중 적용 중인 조건 수 (장르는 칩으로 항상 보여서 제외)
+const updateFilterToggle = pfSetupFilterToggle(() =>
+    [searchInput.value.trim(), workTypeSelect.value !== ALL, statusSelect.value !== ALL].filter(Boolean).length);
 
 // 필터는 서버(QueryDSL)에서 적용. 응답이 늦게 도착해도 마지막 요청 결과만 반영
 function applyFilters() {
     const seq = ++requestSeq;
+    updateFilterToggle();
     PortfolioApi.listModelers({
         keyword: searchInput.value.trim(),
         genre: selectedGenre,

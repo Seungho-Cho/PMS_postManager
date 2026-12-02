@@ -65,18 +65,19 @@ class ModelerTest {
     }
 
     @Test
-    void 연락처는_값이_있는_항목만_공개되고_디스코드는_값없이_공개된다() {
+    void 연락처는_값이_있는_항목만_공개되고_디스코드도_입력한_값을_저장한다() {
         Modeler modeler = newModeler();
         Map<ContactType, String> values = new LinkedHashMap<>();
-        values.put(ContactType.DISCORD, "무시되는 값");
+        values.put(ContactType.DISCORD, " my_discord ");
         values.put(ContactType.X, " @alpha ");
         values.put(ContactType.EMAIL, "   ");
+        values.put(ContactType.BLOG, null);
         modeler.replaceContacts(values);
 
         assertThat(modeler.getContacts()).extracting(ModelerContact::getType)
             .containsExactlyInAnyOrder(ContactType.DISCORD, ContactType.X);
         assertThat(modeler.getContacts()).filteredOn(c -> c.getType() == ContactType.DISCORD)
-            .extracting(ModelerContact::getValue).containsOnlyNulls();
+            .extracting(ModelerContact::getValue).containsExactly("my_discord");
         assertThat(modeler.getContacts()).filteredOn(c -> c.getType() == ContactType.X)
             .extracting(ModelerContact::getValue).containsExactly("@alpha");
     }

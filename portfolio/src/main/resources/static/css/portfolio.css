@@ -240,7 +240,48 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
 .pf-avatar-sm { width: 28px; height: 28px; font-size: 12px; }
 
 /* ---------- 모델러 목록 ---------- */
-.pf-filters { padding: 20px; gap: 16px; }
+/* 검색·필터: 장르 칩은 항상 보이고, 검색어·select는 돋보기 버튼으로 여닫음 (적용 중인 조건 수는 배지로) */
+.pf-filter-bar { display: flex; flex-direction: column; gap: 14px; }
+.pf-filter-top { display: flex; align-items: center; gap: 12px; }
+.pf-filter-top .pf-chips { flex: 1 1 auto; min-width: 0; }
+.pf-filter-btn {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
+}
+.pf-filter-btn:hover { border-color: var(--color-primary); }
+.pf-filter-btn.is-active { border-color: var(--color-primary); }
+.pf-filter-btn[aria-expanded="true"] { border-color: var(--color-text); background: var(--color-text); color: var(--color-surface); }
+.pf-filter-badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    border: 2px solid var(--color-bg);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 14px;
+    text-align: center;
+}
+.pf-filters { padding: 16px; gap: 16px; }
 .pf-filter-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .pf-filter-row .pf-field-search { flex: 1 1 280px; }
 .pf-filter-row .pf-field-type { flex: 0 1 220px; }
@@ -262,25 +303,31 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
 }
 .pf-modeler-card:hover { border-color: color-mix(in srgb, var(--color-primary) 55%, transparent); box-shadow: var(--shadow-lg); transform: translateY(-3px); }
 /* 썸네일: 대표작 1 + 최근작 2 (작품 수에 따라 1장 / 반반 / 1+2) */
-.pf-cover { aspect-ratio: 4 / 3; display: grid; gap: 2px; grid-template-rows: 1fr 1fr; background: var(--color-surface); }
-.pf-cover-1 { grid-template-columns: 1fr; }
-.pf-cover-2 { grid-template-columns: 1fr 1fr; }
-.pf-cover-3 { grid-template-columns: 2fr 1fr; }
-.pf-cover > * { min-height: 0; }
-.pf-cover > :first-child { grid-row: 1 / span 2; }
+/* 바깥 박스가 4:3을 고정하고 grid는 절대 배치 — 사진 원본 크기가 비율을 늘리지 않게 */
+.pf-cover { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--color-surface); }
+.pf-cover-grid { position: absolute; inset: 0; display: grid; gap: 2px; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+.pf-cover-1 { grid-template-columns: minmax(0, 1fr); }
+.pf-cover-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pf-cover-3 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.pf-cover-grid > * { min-height: 0; min-width: 0; }
+.pf-cover-grid > :first-child { grid-row: 1 / span 2; }
 .pf-cover-2 > :nth-child(2) { grid-row: 1 / span 2; }
-.pf-modeler-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.pf-modeler-body { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .pf-modeler-name { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
 .pf-modeler-foot {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
+    flex-direction: column;
     gap: 8px;
+    margin-top: auto; /* 가격 목록을 카드 맨 아래에 붙여 같은 줄 카드끼리 맞춤 */
     padding-top: 10px;
     border-top: 1px solid var(--color-border);
     font-size: 13px;
     color: var(--color-text-muted);
 }
+.pf-card-prices { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.pf-card-prices li { display: flex; justify-content: space-between; gap: 12px; }
+.pf-card-prices li > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-card-prices li > :last-child { flex: none; color: var(--color-text); font-weight: 500; text-align: right; }
 .pf-empty { margin: 0; padding: 48px 0; text-align: center; color: var(--color-text-muted); }
 
 /* ---------- 모델러 상세 ---------- */
@@ -320,11 +367,18 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
 .pf-filter-row .pf-field-sale, .pf-filter-row .pf-field-sort { flex: 0 1 180px; }
 .pf-more-btn { align-self: center; border-radius: 999px; padding: 0 28px; }
 .pf-work-card { display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: var(--color-text); }
-.pf-work-thumb { aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--color-border); transition: border-color var(--transition-fast); }
-.pf-work-card:hover .pf-work-thumb { border-color: var(--color-primary); box-shadow: var(--shadow-md); }
-.pf-work-info { display: flex; flex-direction: column; gap: 6px; }
+/* 정사각 박스 고정 + 이미지 절대 배치 — 세로로 긴 사진도 칸을 늘리지 않게 */
+.pf-work-thumb { position: relative; display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; background: var(--color-surface-muted); transition: box-shadow var(--transition-fast); }
+.pf-work-thumb > * { position: absolute; inset: 0; }
+.pf-work-card:hover .pf-work-thumb { box-shadow: var(--shadow-md); }
+/* 카드 높이 통일: 제목·장르·스케일·판매 줄을 모두 한 줄로 고정하고 넘치면 줄임. 판매 정보가 없어도 그 줄 자리는 비워 둠 */
+.pf-work-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pf-work-title, .pf-work-meta, .pf-work-author { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pf-work-title { font-size: 15px; font-weight: 700; }
 .pf-work-meta { font-size: 13px; color: var(--color-text-muted); }
+.pf-work-info .pf-tags { flex-wrap: nowrap; overflow: hidden; gap: 4px; height: 22px; }
+.pf-work-info .pf-tag { flex: none; padding: 2px 8px; }
+.pf-work-info .pf-sale { flex-wrap: nowrap; height: 22px; overflow: hidden; white-space: nowrap; }
 
 .pf-side-panel { padding: 24px; gap: 16px; }
 .pf-side-panel h2 { font-size: 18px; }
@@ -355,8 +409,12 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
     color: var(--color-text);
     font-size: 14px;
 }
-a.pf-contact:hover { border-color: var(--color-primary); }
-.pf-contact span:last-child { color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.pf-contact { width: 100%; box-sizing: border-box; background: transparent; font: inherit; font-size: 14px; text-align: left; cursor: copy; }
+a.pf-contact:hover, button.pf-contact:hover { border-color: var(--color-primary); }
+button.pf-contact.is-copied { border-color: var(--color-success); }
+button.pf-contact.is-copied span:last-child { color: var(--color-success); font-weight: 700; }
+.pf-contact span:first-child { flex: none; }
+.pf-contact span:last-child { min-width: 0; color: var(--color-text-muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- 작품 상세 ---------- */
 /* 사진 캐러셀: 큰 사진 + 오른쪽 세로 썸네일 목록(84px, 많으면 스크롤) */
@@ -370,13 +428,17 @@ a.pf-contact:hover { border-color: var(--color-primary); }
     border-radius: var(--radius-md);
 }
 .pf-gallery-stage { position: relative; }
+/* 큰 사진은 자르지 않고 원본 비율 그대로 전체를 보여줌. 남는 영역은 테마와 무관한 어두운 배경 */
 .pf-gallery-main {
+    position: relative;
     aspect-ratio: 4 / 3;
     border-radius: var(--radius-md);
     overflow: hidden;
-    border: 1px solid var(--color-border);
+    background: #0b0c0e;
     cursor: zoom-in;
 }
+.pf-gallery-main > * { position: absolute; inset: 0; }
+.pf-gallery-main .pf-img { object-fit: contain; background: transparent; }
 /* 사진 위 반투명 컨트롤 (사진 색과 상관없이 보이도록 테마와 무관한 어두운 배경) */
 .pf-gallery-nav, .pf-gallery-count, .pf-gallery-zoom {
     position: absolute;
@@ -521,6 +583,8 @@ a.pf-contact:hover { border-color: var(--color-primary); }
 }
 .pf-spec dt { color: var(--color-text-muted); }
 .pf-spec dd { margin: 0; }
+/* 작품 설명 카드 (설명이 비면 카드째 생략) */
+.pf-desc-card { padding: 20px; gap: 8px; box-shadow: none; }
 
 /* 작품 관련 링크: 상세(카드 목록) / 등록(주소·제목·삭제 행) */
 .pf-ext-links { display: flex; flex-direction: column; gap: 8px; }
@@ -750,7 +814,34 @@ body.pf-modal-open { overflow: hidden; }
 .pf-mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
 
 @media (max-width: 720px) {
-    .pf-page { padding: 24px 16px 48px; }
+    .pf-page { padding: 24px 16px 48px; gap: 24px; }
+    .pf-two-col { gap: 20px; }
+    /* 장르 칩: 한 줄 가로 스크롤 + 오른쪽 끝을 흐리게 해서 더 있다는 걸 보여줌 */
+    .pf-filter-top .pf-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 0 28px 2px 0;
+        -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 36px), transparent 100%);
+        mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 36px), transparent 100%);
+    }
+    .pf-filter-top .pf-chips::-webkit-scrollbar { display: none; }
+    .pf-filter-top .pf-chip { flex: none; height: 40px; padding: 0 14px; }
+    .pf-filters { padding: 14px; }
+    .pf-filter-row { gap: 10px; }
+    .pf-filter-row .pf-field-search { flex: 1 1 100%; }
+    .pf-filter-row .pf-field-type, .pf-filter-row .pf-field-status,
+    .pf-filter-row .pf-field-sale, .pf-filter-row .pf-field-sort { flex: 1 1 0; }
+    /* 모델러 상세: 모델러 정보 → 의뢰 정보(연락처) → 작품 순서로 쌓음 */
+    /* nowrap: 세로 flex + wrap이면 아이템 폭이 화면이 아니라 가장 넓은 내용(긴 연락처 주소 등) 기준이 됨 */
+    .pf-modeler-layout { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+    .pf-modeler-layout .pf-main-col { display: contents; }
+    .pf-modeler-layout #profilePanel { order: 1; }
+    .pf-modeler-layout .pf-side-col { order: 2; flex: none; }
+    .pf-modeler-layout .pf-works-section { order: 3; }
+    .pf-spec { grid-template-columns: 80px 1fr; padding: 16px; }
+    .pf-gallery { gap: 10px; }
+    .pf-gallery-nav { width: 40px; height: 40px; }
     .pf-hero h1 { font-size: 30px; }
     .pf-panel { padding: 20px; }
     .pf-grid-2 { grid-template-columns: 1fr; }
@@ -765,9 +856,11 @@ body.pf-modal-open { overflow: hidden; }
     .pf-price-edit-head { display: none; }
     .pf-pick-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     /* 폰 폭: 오른쪽 세로 썸네일 대신 큰 사진 아래 가로 줄 */
-    .pf-gallery { grid-template-columns: 1fr; }
-    .pf-gallery-thumbs { position: static; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 0 0 4px; }
-    .pf-gallery-thumb { width: 64px; }
+    /* minmax(0, 1fr): 1fr의 최소 폭은 내용 크기라 가로 썸네일 줄 전체 폭이 열을 밀어냄 */
+    .pf-gallery { grid-template-columns: minmax(0, 1fr); }
+    .pf-gallery-thumbs { position: static; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 0 0 4px; scrollbar-width: none; }
+    .pf-gallery-thumbs::-webkit-scrollbar { display: none; }
+    .pf-gallery-thumb { width: 60px; }
     .pf-viewer-stage { gap: 8px; padding: 0 8px; }
     .pf-viewer-btn.is-nav { width: 44px; height: 44px; font-size: 24px; }
     .pf-photo-box { width: 80px; height: 80px; }

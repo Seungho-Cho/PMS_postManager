@@ -13,7 +13,7 @@
     <header th:replace="~{fragments/layout :: header(${username}, ${currentDiscordIcon}, ${currentDiscordId})}"></header>
 </div>
 
-<main class="pf-page pf-page-narrow" id="page" th:data-discord-nickname="${username}">
+<main class="pf-page pf-page-narrow" id="page" th:data-discord-nickname="${username}" th:data-discord-username="${discordUsername}">
     <div class="pf-field">
         <a href="/portfolio" class="pf-back" id="backLink">← 내 페이지</a>
         <h1 class="pf-title" id="pageTitle">모델러 정보 수정</h1>
@@ -70,7 +70,6 @@
                 공개할 연락처가 없다면 비워 두셔도 돼요. 문의가 오면 <strong>메이슨 오픈카톡</strong>을 통해 운영진이 연락을 이어 드려요.
             </div>
             <div class="pf-field" id="contactList"></div>
-            <span id="discordHint" class="pf-hint">디스코드는 로그인 계정에서 자동으로 불러와요.</span>
         </section>
 
         <section class="pf-panel" aria-labelledby="sec-commission">

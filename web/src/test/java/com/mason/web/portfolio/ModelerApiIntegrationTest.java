@@ -68,7 +68,7 @@ class ModelerApiIntegrationTest extends PortfolioIntegrationTestBase {
 
     private static String defaultProfile(String nickname) {
         return profileJson(nickname, "\"GUNPLA\"", "{\"workType\": \"BASIC_PAINT\", \"mode\": \"AMOUNT\", \"amount\": 50000}",
-            "\"DISCORD\": \"\", \"X\": \"@alice_x\"", "PUBLIC");
+            "\"DISCORD\": \"alice_discord\", \"X\": \"@alice_x\"", "PUBLIC");
     }
 
     private void register(Long memberId, String json) throws Exception {
@@ -101,9 +101,9 @@ class ModelerApiIntegrationTest extends PortfolioIntegrationTestBase {
                 .andExpect(jsonPath("$.mine").value(true))
                 // 대회명이 빈 수상 경력 행은 저장하지 않음
                 .andExpect(jsonPath("$.awards", hasSize(1)))
-                // 디스코드 연락처 값은 회원의 Discord 계정명
+                // 디스코드도 입력한 값을 저장 (등록 화면이 계정명을 기본값으로 채움)
                 .andExpect(jsonPath("$.contacts[0].type").value("DISCORD"))
-                .andExpect(jsonPath("$.contacts[0].value").value("alice_handle"))
+                .andExpect(jsonPath("$.contacts[0].value").value("alice_discord"))
                 .andExpect(jsonPath("$.contacts[1].value").value("@alice_x"));
 
             mockMvc.perform(get("/api/portfolio/me/modeler").with(loginAs(alice)))
@@ -127,7 +127,7 @@ class ModelerApiIntegrationTest extends PortfolioIntegrationTestBase {
             register(alice, profileJson("앨리스", "\"GUNPLA\"",
                 "{\"workType\": \"BASIC_PAINT\", \"mode\": \"AMOUNT\", \"amount\": 50000},"
                     + "{\"workType\": \"DIORAMA\", \"mode\": \"QUOTE\"}",
-                "\"DISCORD\": \"\", \"X\": \"@alice_x\"", "PUBLIC"));
+                "\"DISCORD\": \"alice_discord\", \"X\": \"@alice_x\"", "PUBLIC"));
 
             // 같은 작업 유형을 남긴 채 순서·내용 변경 (unique 제약이 있어 제자리 수정이 안 되면 여기서 실패)
             mockMvc.perform(put("/api/portfolio/me/modeler").with(loginAs(alice)).with(csrf())

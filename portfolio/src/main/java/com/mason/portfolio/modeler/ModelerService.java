@@ -151,8 +151,10 @@ public class ModelerService {
     }
 
     private ModelerResponse toResponse(Modeler modeler, boolean mine) {
-        boolean discordPublic = modeler.getContacts().stream().anyMatch(c -> c.getType() == ContactType.DISCORD);
-        String discordHandle = discordPublic
+        // 값 없이 저장된 예전 DISCORD 행만 회원 정보로 채운다
+        boolean legacyDiscord = modeler.getContacts().stream()
+            .anyMatch(c -> c.getType() == ContactType.DISCORD && c.getValue() == null);
+        String discordHandle = legacyDiscord
             ? memberService.findById(modeler.getMemberId()).map(ModelerService::discordHandle).orElse(null)
             : null;
         String avatarUrl = modeler.getAvatarKey() != null ? ImageUrls.of(imageUrls.baseUrl(), modeler.getAvatarKey()) : null;

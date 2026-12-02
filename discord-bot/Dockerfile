@@ -13,7 +13,7 @@ COPY discord-bot/build.gradle discord-bot/build.gradle
 COPY common/src common/src
 COPY discord-bot/src discord-bot/src
 
-RUN chmod +x gradlew && ./gradlew :discord-bot:bootJar -x test --no-daemon
+RUN --mount=type=cache,target=/root/.gradle chmod +x gradlew && ./gradlew :discord-bot:bootJar -x test --no-daemon
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
