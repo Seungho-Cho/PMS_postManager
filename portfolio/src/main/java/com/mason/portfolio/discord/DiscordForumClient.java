@@ -47,10 +47,11 @@ public class DiscordForumClient {
             ThreadList archived = restClient.get()
                 .uri(b -> {
                     b.path("/channels/{id}/threads/archived/public").queryParam("limit", 100);
-                    if (cursor != null) {
-                        b.queryParam("before", cursor);
+                    if (cursor == null) {
+                        return b.build(forumId);
                     }
-                    return b.build(forumId);
+                    // 타임스탬프의 '+'는 쿼리에 그대로 넣으면 인코딩되지 않아 Discord가 공백으로 읽음 → URI 변수로 넘겨 %2B로 인코딩
+                    return b.queryParam("before", "{before}").build(forumId, cursor);
                 })
                 .header("Authorization", "Bot " + token)
                 .retrieve()
