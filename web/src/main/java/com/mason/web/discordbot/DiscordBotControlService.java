@@ -15,7 +15,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * DB({@link com.mason.core.config.entity.AppConfig})에 저장된 봇 토큰/감시 채널ID를 읽어
+ * DB({@link com.mason.core.config.entity.AppConfig})에 저장된 봇 토큰/감시 채널ID/안내 링크를 읽어
  * discord-bot에게 시작/종료/재시작을 지시하는 {@link DiscordBotConnectCommand}를 발행한다.
  */
 @Service
@@ -25,6 +25,7 @@ public class DiscordBotControlService {
 
     private static final String BOT_TOKEN_KEY = "discord.bot.token";
     private static final String WATCH_CHANNEL_ID_KEY = "discord.watch-channel-id";
+    private static final String GUIDE_LINKS_KEY = "discord.bot.guide.links";
 
     private final AppConfigService appConfigService;
     private final KafkaTemplate<String, Object> kafkaTemplate;
@@ -35,19 +36,23 @@ public class DiscordBotControlService {
     }
 
     public void start() {
-        String botToken = appConfigService.findByKey(BOT_TOKEN_KEY).getValue();
-        String watchChannelId = appConfigService.findByKey(WATCH_CHANNEL_ID_KEY).getValue();
-        send(new DiscordBotConnectCommand(DiscordBotAction.START, botToken, watchChannelId));
+        sendConnect(DiscordBotAction.START);
     }
 
     public void stop() {
-        send(new DiscordBotConnectCommand(DiscordBotAction.STOP, null, null));
+        send(new DiscordBotConnectCommand(DiscordBotAction.STOP, null, null, null));
     }
 
     public void restart() {
+        sendConnect(DiscordBotAction.RESTART);
+    }
+
+    private void sendConnect(DiscordBotAction action) {
         String botToken = appConfigService.findByKey(BOT_TOKEN_KEY).getValue();
         String watchChannelId = appConfigService.findByKey(WATCH_CHANNEL_ID_KEY).getValue();
-        send(new DiscordBotConnectCommand(DiscordBotAction.RESTART, botToken, watchChannelId));
+        // 안내 링크는 선택 설정 — 없어도 봇은 정상 시작해야 하므로 findValue(Optional)로 조회
+        String guideLinksJson = appConfigService.findValue(GUIDE_LINKS_KEY).orElse(null);
+        send(new DiscordBotConnectCommand(action, botToken, watchChannelId, guideLinksJson));
     }
 
     /**

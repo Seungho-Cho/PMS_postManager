@@ -4,10 +4,13 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import com.mason.common.event.DiscordBotConnectCommand;
 import com.mason.common.event.KafkaTopics;
+import com.mason.discordbot.listener.GuideCommandListener;
 import com.mason.discordbot.listener.PhotoUploadListener;
 
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
+import net.dv8tion.jda.api.entities.Activity;
+import net.dv8tion.jda.api.interactions.commands.build.Commands;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 
 import org.slf4j.Logger;
@@ -24,28 +27,38 @@ public class DiscordBotConnectionManager {
 
     private static final Logger log = LoggerFactory.getLogger(DiscordBotConnectionManager.class);
 
+    private static final String STATUS_MESSAGE = "/메이슨 | 각종 안내";
+
     private final PhotoUploadListener photoUploadListener;
+    private final GuideCommandListener guideCommandListener;
     private final AtomicReference<JDA> currentJda = new AtomicReference<>();
 
-    public DiscordBotConnectionManager(PhotoUploadListener photoUploadListener) {
+    public DiscordBotConnectionManager(PhotoUploadListener photoUploadListener, GuideCommandListener guideCommandListener) {
         this.photoUploadListener = photoUploadListener;
+        this.guideCommandListener = guideCommandListener;
     }
 
     @KafkaListener(topics = KafkaTopics.DISCORD_BOT_CONNECT_COMMAND)
     public void onConnectCommand(DiscordBotConnectCommand command) {
         switch (command.action()) {
-            case START, RESTART -> connect(command.botToken(), command.watchChannelId());
+            case START, RESTART -> connect(command.botToken(), command.watchChannelId(), command.guideLinksJson());
             case STOP -> disconnect();
         }
     }
 
-    private void connect(String botToken, String watchChannelId) {
+    private void connect(String botToken, String watchChannelId, String guideLinksJson) {
         disconnect();
         photoUploadListener.setWatchChannelId(watchChannelId);
+        guideCommandListener.setGuideLinksJson(guideLinksJson);
         try {
             JDA jda = JDABuilder.createDefault(botToken, GatewayIntent.GUILD_MESSAGES, GatewayIntent.MESSAGE_CONTENT)
-                .addEventListeners(photoUploadListener)
+                .setActivity(Activity.playing(STATUS_MESSAGE))
+                .addEventListeners(photoUploadListener, guideCommandListener)
                 .build();
+            // 전역 슬래시 커맨드 등록(같은 내용이면 Discord가 변경 없이 처리)
+            jda.updateCommands()
+                .addCommands(Commands.slash(GuideCommandListener.COMMAND_NAME, GuideCommandListener.COMMAND_DESCRIPTION))
+                .queue();
             currentJda.set(jda);
             log.info("discord-bot 연결을 시작했습니다. watchChannelId={}", watchChannelId);
         } catch (IllegalArgumentException e) {
