@@ -4,10 +4,18 @@ const RECENT_LIMIT = 12;
 const MODELER_LIMIT = 6;
 const HERO_IMAGE_LIMIT = 6;
 
+// 사진 위 판매 배지 (판매 안 함이면 표시 없음) — 배지는 장식이라 같은 정보를 alt에도 붙인다
+const HOME_SALE_BADGE = {
+    ON: { label: '판매중', cls: 'pf-sale-on' },
+    SOLD: { label: '판매완료', cls: 'pf-sale-sold' },
+};
+
 function renderRecentWork(w) {
+    const sale = HOME_SALE_BADGE[w.sale];
     return `
         <a role="listitem" href="/portfolio/works/${w.id}" class="home-work" title="${escapeHtml(`${w.title} · ${w.modelerNickname}`)}">
-            ${pfImg(w.photos[0], `${w.title} — ${w.modelerNickname}`)}
+            ${pfImg(w.photos[0], `${w.title} — ${w.modelerNickname}${sale ? ` (${sale.label})` : ''}`)}
+            ${sale ? `<span class="home-work-badge pf-sale-badge ${sale.cls}" aria-hidden="true">${sale.label}</span>` : ''}
         </a>`;
 }
 

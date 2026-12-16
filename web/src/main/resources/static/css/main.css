@@ -674,6 +674,7 @@ h1, h2, h3 {
 }
 
 .home-work {
+    position: relative;
     flex: 0 0 200px;
     height: 200px;
     scroll-snap-align: start;
@@ -686,6 +687,12 @@ h1, h2, h3 {
 
 .home-work:hover {
     border-color: var(--color-primary);
+}
+
+.home-work-badge {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
 }
 
 .home-modeler {
@@ -805,10 +812,17 @@ h1, h2, h3 {
         margin-left: auto;
     }
 
-    /* 130px: 두 장 반이 보여 옆으로 넘길 수 있다는 게 드러남 (150px×2+gap이면 줄 폭과 같아 다음 카드가 안 보임) */
+    /* 최근 작품은 140px 정사각형 2줄 그리드로 세로 순서대로 채우고 옆으로 넘김 */
+    .home-row-recent {
+        display: grid;
+        grid-template-rows: repeat(2, 140px);
+        grid-auto-flow: column;
+        grid-auto-columns: 140px;
+        gap: 10px;
+    }
+
     .home-work {
-        flex-basis: 130px;
-        height: 130px;
+        height: auto;
     }
 
     .home-modeler {
