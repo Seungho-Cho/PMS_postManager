@@ -252,6 +252,7 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 - GitHub Actions (빌드/테스트/이미지 빌드)
 - ArgoCD (GitOps 배포, 서비스 2개 → 멀티 앱 관리)
 - Helm 차트 (배포 설정 관리)
+- **k8s 전환 진행 계획/현황: `docs/deploy-roadmap.md`** — 배포 관련 작업 전 확인, 단계 완료 시 체크박스·현재 상태 갱신
 - **현재 실행 방식 (로컬/운영 분리, compose 기반)** — k8s 전환 전까지
   - `docker-compose.yml`(공통) + `docker-compose.{local,prod}.yml`(환경별 덮어쓰기), 실행은 항상 `./scripts/compose.sh <local|prod> <compose 인자>` (env 파일/compose 파일 조합을 감쌈)
     - local: Postgres 5432·Kafka 9092 호스트 노출(IDE 실행용), `SPRING_PROFILES_ACTIVE=local`, 시드 폴더 마운트
