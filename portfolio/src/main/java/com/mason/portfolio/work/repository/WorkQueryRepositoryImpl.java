@@ -38,8 +38,10 @@ class WorkQueryRepositoryImpl implements WorkQueryRepository {
             .selectFrom(work)
             .join(work.modeler, modeler).fetchJoin() // 카드에 모델러 닉네임 표시
             .where(where)
-            .orderBy(condition.oldestFirst() ? work.createdAt.asc() : work.createdAt.desc(),
-                condition.oldestFirst() ? work.id.asc() : work.id.desc()) // 같은 시각이면 id로 순서 고정 (페이지 간 중복·누락 방지)
+            // 완성 연월 기준, 연월이 없는 작품은 정렬 방향과 무관하게 맨 뒤. 같은 연월이면 등록 시각 → id로 순서 고정 (페이지 간 중복·누락 방지)
+            .orderBy(condition.oldestFirst() ? work.completedAt.asc().nullsLast() : work.completedAt.desc().nullsLast(),
+                condition.oldestFirst() ? work.createdAt.asc() : work.createdAt.desc(),
+                condition.oldestFirst() ? work.id.asc() : work.id.desc())
             .offset(pageable.getOffset())
             .limit(pageable.getPageSize())
             .fetch();

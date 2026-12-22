@@ -48,6 +48,11 @@ import lombok.NoArgsConstructor;
 public class Work {
 
     public static final int MAX_PHOTOS = 30;
+
+    /** 완성 연월 최신순, 연월이 없는 작품은 맨 뒤 (같은 연월이면 등록 최신순) */
+    public static final java.util.Comparator<Work> COMPLETED_DESC = java.util.Comparator
+        .comparing(Work::getCompletedAt, java.util.Comparator.nullsLast(java.util.Comparator.<YearMonth>reverseOrder()))
+        .thenComparing(Work::getCreatedAt, java.util.Comparator.reverseOrder());
     public static final int MAX_LINKS = 10;
 
     @Id

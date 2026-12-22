@@ -76,7 +76,7 @@ public class WorkService {
         return WorkResponse.of(work, imageUrls.baseUrl(), mine);
     }
 
-    /** 모델러 상세의 작품 목록 (최신순). 본인은 비공개 작품도 보인다 */
+    /** 모델러 상세의 작품 목록 (완성 연월 최신순). 본인은 비공개 작품도 보인다 */
     public List<WorkSummaryResponse> listByModeler(Long modelerId, Long viewerMemberId) {
         Modeler modeler = modelerRepository.findById(modelerId)
             .orElseThrow(() -> new EntityNotFoundException("모델러를 찾을 수 없어요."));
@@ -88,7 +88,7 @@ public class WorkService {
             ? workRepository.findByModelerIdOrderByCreatedAtDesc(modelerId)
             : workRepository.findByModelerIdAndVisibilityOrderByCreatedAtDesc(modelerId, Visibility.PUBLIC);
         String baseUrl = imageUrls.baseUrl();
-        return works.stream().map(w -> WorkSummaryResponse.of(w, baseUrl)).toList();
+        return works.stream().sorted(Work.COMPLETED_DESC).map(w -> WorkSummaryResponse.of(w, baseUrl)).toList();
     }
 
     @Transactional

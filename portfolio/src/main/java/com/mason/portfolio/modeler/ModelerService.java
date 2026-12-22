@@ -21,6 +21,7 @@ import com.mason.portfolio.modeler.entity.Modeler;
 import com.mason.portfolio.modeler.entity.WorkType;
 import com.mason.portfolio.modeler.repository.ModelerRepository;
 import com.mason.portfolio.modeler.repository.ModelerSearchCondition;
+import com.mason.portfolio.work.entity.Work;
 import com.mason.portfolio.work.repository.WorkRepository;
 
 import jakarta.persistence.EntityExistsException;
@@ -55,7 +56,7 @@ public class ModelerService {
     }
 
     /**
-     * 공개 모델러 목록. 카드 썸네일은 최신 공개 작품 3개의 대표 사진 (첫 장 = 가장 최신 작품이 대표작, 대표작 지정 기능은 보류).
+     * 공개 모델러 목록. 카드 썸네일은 완성 연월이 최신인 공개 작품 3개의 대표 사진 (첫 장 = 가장 최신 작품이 대표작, 대표작 지정 기능은 보류).
      */
     public List<ModelerSummaryResponse> searchPublic(ModelerSearchCondition condition) {
         List<Modeler> modelers = modelerRepository.searchPublic(condition);
@@ -65,6 +66,7 @@ public class ModelerService {
         Map<Long, List<String>> coverKeys = new HashMap<>();
         workRepository.findByModelerIdInAndVisibilityOrderByCreatedAtDesc(
                 modelers.stream().map(Modeler::getId).toList(), Visibility.PUBLIC)
+            .stream().sorted(Work.COMPLETED_DESC) // 완성 연월 최신순(없으면 뒤). 모델러별 상위 3개만 쓰므로 전체 정렬이면 충분
             .forEach(w -> {
                 List<String> keys = coverKeys.computeIfAbsent(w.getModeler().getId(), id -> new ArrayList<>());
                 if (keys.size() < COVER_COUNT && w.getCoverPhoto() != null) {
