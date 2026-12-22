@@ -154,8 +154,8 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
 }
 .pf-btn:disabled { opacity: 0.5; cursor: default; }
 .pf-btn-lg { height: 48px; padding: 0 22px; font-size: 15px; }
-.pf-btn-primary { border: 0; background: var(--color-primary); color: var(--color-on-primary); box-shadow: var(--shadow-primary); transition: background var(--transition-fast), box-shadow var(--transition-fast); }
-.pf-btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); color: var(--color-on-primary); box-shadow: var(--shadow-primary-hover); }
+.pf-btn-primary { border: 0; background: var(--color-accent); color: var(--color-on-accent); box-shadow: var(--shadow-primary); transition: background var(--transition-fast), box-shadow var(--transition-fast); }
+.pf-btn-primary:hover:not(:disabled) { color: var(--color-on-accent); box-shadow: var(--shadow-primary-hover); }
 .pf-btn-ghost { border: 1px solid var(--color-border-strong); background: var(--color-surface); color: var(--color-text); }
 .pf-btn-ghost:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); }
 .pf-btn-dashed { border: 1px dashed var(--color-text-faint); background: transparent; color: var(--color-text); align-self: flex-start; }
@@ -329,6 +329,8 @@ button.pf-back { border: 0; padding: 0; background: transparent; font: inherit; 
 .pf-card-prices li > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-card-prices li > :last-child { flex: none; color: var(--color-text); font-weight: 500; text-align: right; }
 .pf-empty { margin: 0; padding: 48px 0; text-align: center; color: var(--color-text-muted); }
+/* 작품 상세 하단 사진 저작권 안내 (푸터에서 옮겨옴) */
+.pf-photo-credit { margin: 0; font-size: 12px; color: var(--color-text-faint); }
 
 /* ---------- 모델러 상세 ---------- */
 .pf-two-col { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }

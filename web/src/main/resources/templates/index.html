@@ -19,54 +19,46 @@
 
 <main class="home">
     <section class="home-hero" aria-labelledby="homeHeroTitle">
-        <!-- 배경: 최근 공개 작품 썸네일 6장 (장식) -->
-        <div class="home-hero-bg" id="heroBg" aria-hidden="true"></div>
-        <div class="home-hero-inner">
-            <span class="home-eyebrow">SCALE MODEL CLUB</span>
-            <h1 id="homeHeroTitle">프라모델 동호회 프라메이슨</h1>
-            <p class="home-hero-desc">건프라부터 AFV, 디오라마까지. 회원 모델러들의 작품을 둘러보고, 마음에 드는 모델러에게 직접 작업을 문의해 보세요.</p>
+        <div class="home-idx" aria-hidden="true">01<small>SCALE MODEL CLUB</small></div>
+        <div>
+            <h1 id="homeHeroTitle" class="home-title"><span class="home-title-sub">프라모델 동호회</span>프라메이슨<span class="home-title-dot">.</span></h1>
+            <p class="home-hero-desc">회원 모델러의 작품을 보고, 원하는 모델러에게 직접 의뢰하세요.</p>
             <div class="home-hero-actions">
-                <a href="/portfolio/works" class="pf-btn pf-btn-primary pf-btn-lg pf-btn-pill">작품 둘러보기</a>
-                <a href="/portfolio" class="pf-btn pf-btn-ghost pf-btn-lg pf-btn-pill">모델러 찾기</a>
+                <a href="/portfolio/works" class="home-btn home-btn-primary">작품 둘러보기<span aria-hidden="true">→</span></a>
+                <a href="/portfolio" class="home-btn home-btn-ghost">모델러 찾기</a>
             </div>
-            <p class="home-hero-stats">모델러 <strong id="modelerCount">-</strong>명 · 작품 <strong id="workCount">-</strong>점</p>
         </div>
     </section>
 
-    <div class="home-body">
-        <section class="home-section" aria-labelledby="recentTitle">
-            <div class="home-section-head">
-                <h2 id="recentTitle">최근 올라온 작품</h2>
-                <a href="/portfolio/works" class="home-more-link">작품 전체 보기 →</a>
-            </div>
+    <section class="home-section" aria-labelledby="recentTitle">
+        <div class="home-section-head">
+            <span class="home-section-num" aria-hidden="true">02</span>
+            <h2 id="recentTitle">최근 올라온 작품</h2>
+            <a href="/portfolio/works" class="home-more-link" aria-label="작품 전체 보기">VIEW ALL →</a>
+        </div>
+        <div>
             <div class="home-scroller" data-scroller>
-                <div class="home-row home-row-recent" role="list" id="recentRow"></div>
-                <span class="home-fade home-fade-prev" aria-hidden="true" hidden></span>
-                <button type="button" class="home-arrow home-arrow-prev" aria-label="최근 작품 이전" hidden>‹</button>
-                <span class="home-fade home-fade-next" aria-hidden="true" hidden></span>
-                <button type="button" class="home-arrow home-arrow-next" aria-label="최근 작품 다음" hidden>›</button>
+                <div class="home-row home-row-works" role="list" id="recentRow"></div>
+                <button type="button" class="home-next" aria-label="최근 작품 다음" hidden>→</button>
             </div>
             <p class="pf-empty" id="recentEmpty" hidden>아직 올라온 작품이 없어요.</p>
-        </section>
+        </div>
+    </section>
 
-        <section class="home-section" aria-labelledby="openModelerTitle">
-            <div class="home-section-head">
-                <div class="home-section-title">
-                    <h2 id="openModelerTitle">의뢰 받는 모델러</h2>
-                    <p>지금 작업 의뢰를 받고 있는 모델러예요.</p>
-                </div>
-                <a href="/portfolio" class="home-more-link">모델러 전체 보기 →</a>
-            </div>
+    <section class="home-section" aria-labelledby="openModelerTitle">
+        <div class="home-section-head">
+            <span class="home-section-num" aria-hidden="true">03</span>
+            <h2 id="openModelerTitle">의뢰 받는 모델러</h2>
+            <a href="/portfolio" class="home-more-link" aria-label="모델러 전체 보기">VIEW ALL →</a>
+        </div>
+        <div>
             <div class="home-scroller" data-scroller>
-                <div class="home-row home-row-wide" role="list" id="modelerRow"></div>
-                <span class="home-fade home-fade-prev" aria-hidden="true" hidden></span>
-                <button type="button" class="home-arrow home-arrow-prev" aria-label="모델러 이전" hidden>‹</button>
-                <span class="home-fade home-fade-next" aria-hidden="true" hidden></span>
-                <button type="button" class="home-arrow home-arrow-next" aria-label="모델러 다음" hidden>›</button>
+                <div class="home-row home-row-modelers" role="list" id="modelerRow"></div>
+                <button type="button" class="home-next" aria-label="모델러 다음" hidden>→</button>
             </div>
             <p class="pf-empty" id="modelerEmpty" hidden>지금 의뢰를 받는 모델러가 없어요.</p>
-        </section>
-    </div>
+        </div>
+    </section>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>

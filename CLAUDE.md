@@ -271,7 +271,10 @@ Discord에 올라온 사진을 자동 수집해 외부 스토리지에 저장하
 
 ### 4-10. 프론트엔드 / 어드민 UI
 - Thymeleaf SSR + 순수 JS(번들러/프레임워크 없음), 페이지별 정적 JS 파일 분리
-- 라이트/다크 모드: `prefers-color-scheme` 기본값 + `localStorage` 수동 오버라이드, `<head>` 인라인 스크립트로 FOUC 방지, CSS 커스텀 프로퍼티(`--color-*`)로 전체 테마 전환
+- 라이트/다크 모드: 다크가 기본(OS가 라이트 선호일 때만 라이트) + `localStorage` 수동 오버라이드, `<head>` 인라인 스크립트로 FOUC 방지, CSS 커스텀 프로퍼티(`--color-*`)로 전체 테마 전환
+  - 브랜드 3색(2026-12-21 웹 메인 디자인): 블랙 `#141414` / 화이트 `#F3F1EC` / 시안 `#00FFF7`. 폰트 Noto Sans KR(본문)·Anton(번호)·JetBrains Mono(라벨), `themeInit`에서 Google Fonts 로드
+  - 라이트에선 시안을 글자·가는 선으로 쓰지 않음 → `--color-primary`(글자·선·포커스)는 라이트에서 검정, 시안 면(주요 버튼·현재 메뉴)은 두 테마 공통 `--color-accent`/`--color-on-accent`
+  - 워드마크는 `static/images/plamason_wordmark.png`(알파)를 CSS mask로 칠함(`--color-logo`) — 테마별 색 자동 전환
 - 화면 디렉터리 구조: 실제로는 별도 관리자 권한 체크가 없어서(로그인만 하면 접근 가능) `posts`/`post-detail` 화면은 `templates/post/`, `static/js/posts.js`·`post-detail.js`로 두고(파일명에서 `admin-` 접두사 제거), 실제 운영 설정 화면(`/admin/configs`)만 `templates/admin/`에 남김
 - 모바일 헤더: 720px 이하에서는 로고+햄버거 한 줄(`navbar-inner`)만 보이고, 메뉴/로그인/유저정보(`navbar-collapse`)는 클릭 시 펼쳐지는 드롭다운 패널로 전환 (`nav-dropdown.js`가 토글 처리). 데스크탑은 기존처럼 한 줄에 모두 노출
 - 설정 관리(`/admin/configs`) 화면: 키-값 설정을 prefix(`discord.`, `groq.`, `instagram.`, `x.` 등) 기준 아코디언으로 그룹화
